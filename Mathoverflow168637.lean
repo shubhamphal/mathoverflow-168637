@@ -2043,7 +2043,7 @@ private lemma js {m : ℕ} (M : Matrix (Fin m) (Fin m) ℝ)
   (Matrix.det_transpose L).symm.trans (FU L.transpose fun _ _=>HE _ _)
  rw[JV,det_mul,D9,FU U GO,prod_eq_one fun i _=>F8 i,one_mul]
  refine (H_ (by rw[prod_const,card_univ,qo])).trans
-   (Finset.prod_le_prod (fun _ _=>(mul_pos hd h1mη).le) fun i _=>Go i)
+   (Finset.prod_le_prod₀ (fun _ _=>(mul_pos hd h1mη).le) fun i _=>Go i)
 private lemma jt {m : ℕ} (M : Matrix (Fin m) (Fin m) ℝ)
  {d cL cU aU bL η : ℝ} (hd : 0 < d) (DT : 0 ≤ aU) (GM : 0 ≤ bL)
  (hηa : η + aU < 1)
