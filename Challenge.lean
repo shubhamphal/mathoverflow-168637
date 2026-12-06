@@ -5,6 +5,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 
 @[expose] public section
 
+set_option maxSynthPendingDepth 3
+
 namespace Mathoverflow168637
 
 abbrev IsSqOctCoord (p : ℕ × ℕ) : Prop :=
