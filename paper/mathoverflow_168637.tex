@@ -1,0 +1,1142 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[1]{\textup{\texttt{#1}}}
+
+\title[Slow Mixing for Dimers on Square-Octagon Grids]{Exponentially Slow Mixing for Unweighted Dimers\\on Finite Square-Octagon Grids}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 60J10, 82B20; Secondary 05C70, 68W20}
+\keywords{Dimer model, perfect matching, square-octagon lattice, face-rotation Markov chain, mixing time, conductance, Kasteleyn matrix, Schur complement, Neumann series, six-vertex height function}
+
+\begin{document}
+
+\begin{abstract}
+For each integer $n \ge 1$, let $G_n$ denote the canonical $n \times n$ induced finite
+subgraph of the $(4, 8^2)$ square-octagon lattice, having $4 n (n + 1)$ vertices and
+$n^2 + (n - 1)^2$ bounded faces ($n^2$ octagons and $(n - 1)^2$ interior squares), and let
+$\Omega_n$ denote the set of all dimer covers (perfect matchings) of $G_n$. Consider the
+uniform single-face rotation Markov chain $P_n$ on $\Omega_n$, which at each step selects a
+bounded face of $G_n$ uniformly at random and rotates the dimers along its boundary cycle
+whenever that cycle is alternating, leaving the configuration unchanged otherwise. We prove
+that $\Omega_n$ is nonempty and $P_n$ is stochastic and reversible with respect to the
+uniform distribution $\pi_n$ on $\Omega_n$ for every $n \ge 1$, and that for every $n \ge 2$
+the chain $P_n$ is ergodic: from every starting configuration, the $t$-step distribution
+converges to $\pi_n$ in total variation distance as $t \to \infty$. Our main result proves
+that $P_n$ exhibits exponentially slow mixing without edge weights for all $n \ge 2$, both
+even and odd. Specifically, there exists an explicit constant $C_1 > 0$ such that for every
+$n \ge 2$ there is a nonempty subset $S_n \subset \Omega_n$ with $\pi_n(S_n) \le 1 / 2$
+whose conductance satisfies $\Phi_n(S_n) \le C_1 (99 / 100)^n$. Consequently, for every
+threshold $\varepsilon \in (0, 1 / 2)$, with $C(\varepsilon) = (1 / 2 - \varepsilon) / C_1 > 0$,
+the worst-case $\varepsilon$-mixing time satisfies
+$t_{\mathrm{mix}}^{(n)}(\varepsilon) \ge C(\varepsilon) (100 / 99)^n$ for every $n \ge 2$,
+and in particular the $(1 / 4)$-mixing time grows at least exponentially in $n$. The proof
+introduces a boundary-interior Schur reduction of the planar Kasteleyn determinant that
+cancels the bulk free energy $|\det A_n|$ identically, extracts ten-step symbolic boundary
+Green-kernel asymptotics via a parity-alternating weighted Neumann contraction and a
+quarter-turn gauge symmetry, bounds the half-defect cut slices from above by a signed-arc
+two-state dynamic program yielding per-pair base $341 / 276 \approx 1.235507$, and bounds
+both complementary phases from below by a local three-edge boundary-flip family and an
+asymmetric lower-upper factorization yielding strictly larger per-pair base
+$11926123 / 9600000 \approx 1.242304$. All definitions and proofs are machine-verified in
+Lean with Mathlib from the standard foundational axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction, Problem Statement, and Main Results}\label{sec:intro}
+
+\subsection{Background and problem origin}\label{subsec:bg}
+On May 30, 2014 (revised September 8, 2014), James Propp posed MathOverflow question 168637,
+\emph{Mixing time for dimers on the square-octagon graph}~\cite{Pro14}. In that problem, one
+considers the dimer covers (perfect matchings) of a finite region of the Archimedean
+$(4, 8^2)$ square-octagon lattice and the local Glauber dynamics that chooses a bounded face
+uniformly at random and rotates the matching edges around that face whenever its boundary
+cycle alternates between occupied and unoccupied edges (so that $2$ edges rotate around a
+$4$-cycle and $4$ edges rotate around an $8$-cycle). Propp first formulated the question for
+the \emph{fortress graph} (related via six-vertex square-ice configurations to
+alternating-sign matrices~\cite{Pro01} and to the Aztec-diamond domino-tiling framework of
+Elkies, Kuperberg, Larsen, and Propp~\cite{EKLP92}), observing that numerical simulations and
+its alternating-sign matrix correspondence suggest bimodal boundary behavior in which typical
+dimer covers align along one of two complementary alternating phases separated by an entropic
+bottleneck. Propp explicitly asked whether one can prove exponential growth of the worst-case
+mixing time for the sequence of fortress graphs, or, more broadly, for some family of finite
+subgraphs of the square-octagon graph~\cite{Pro14}.
+
+Independently of planar height-function simulations, Bhakta and Randall~\cite{BR16,BR17}
+investigated a weighted version of the local Markov chain on finite regions of the
+square-octagon lattice via its bijection with turning paths and cycles on the Cartesian grid,
+weighting each configuration by edge-count parameter $\lambda > 0$ and unoccupied-square
+parameter $\mu > 0$, and proved that the chain mixes in exponential time in strongly biased
+parameter regimes and in polynomial time in complementary regimes. Exponential slow mixing
+for the unweighted dimer model (corresponding to uniform edge weights on the square-octagon
+lattice, or $\lambda = 1$ and $\mu = 2$ in the turning-path weight because each unoccupied
+square admits two internal matchings, a point where direct Peierls contour counting loses to
+bulk entropy) remained open in~\cite{BR16,BR17}. More recently, Shah, Shou, Shuler, and
+Galitski~\cite{SSSG26} constructed quantum spin and dimer models exhibiting extreme
+geometry-dependent boundary sensitivity and macroscopic phase behavior motivated by classical
+dimers on the Aztec diamond and the square-octagon fortress, further highlighting the
+physical mechanism behind boundary-driven slow mixing.
+
+In the unweighted setting on an $n \times n$ square-octagon grid $G_n$, the total number of
+dimer covers grows exponentially in the \emph{area} $n^2$, whereas the free-energy barrier
+between the two complementary alternating boundary phases is only exponential in the
+\emph{perimeter} $n$. Any naive contour or energy-entropy comparison that distorts the bulk
+contribution per cell by even a tiny multiplicative factor therefore destroys the
+perimeter-scale separation. The central idea of the proof is to decompose $G_n$ into its
+$4 (n - 1)$ outer side boundary squares (excluding the $4$ corner pairs on the outer
+perimeter of the four corner octagons) and its interior $(n - 1)^2$ squares, and to compute
+exact and upper-bounded matching counts in each boundary-crossing sector via the Schur
+complement of the planar Kasteleyn matrix~\cite{Kas61,Kas63}. In this representation, the
+area-scale bulk factor $|\det A_n|$ of the interior Kasteleyn matrix appears identically in
+both the cut numerator and the phase-volume denominator and cancels completely, reducing the
+entire conductance ratio to a purely one-dimensional competition between two explicit
+per-pair boundary constants:
+\begin{equation*}
+\frac{341}{276} \approx 1.23550725 < 1.24230448 \approx \frac{11926123}{9600000},\tag{1.1}
+\end{equation*}
+whose squared ratio satisfies
+\begin{equation*}
+\left(\frac{341 / 276}{11926123 / 9600000}\right)^2 \approx 0.98908700 \le \frac{99}{100}.\tag{1.2}
+\end{equation*}
+
+\subsection{Precise definitions of the grid and face-rotation chain}\label{subsec:defs}
+We embed the $(4, 8^2)$ square-octagon lattice into $\mathbb{N} \times \mathbb{N}$ via the
+coordinate predicate (\leandecl{IsSqOctCoord})
+\begin{equation*}
+\begin{aligned}
+\mathcal{L} = \{(x, y) \in \mathbb{N}^2 :\;
+  &(x \equiv 0 \pmod{3} \text{ and } y \not\equiv 0 \pmod{3})\\
+  &\text{or } (x \not\equiv 0 \pmod{3} \text{ and } y \equiv 0 \pmod{3})\}.
+\end{aligned}
+\end{equation*}
+For each integer $n \ge 0$, the finite vertex set (\leandecl{GridVertex n}) is
+\[
+V_n = \mathcal{L} \cap \{0, 1, \dots, 3 n\}^2,
+\]
+and two distinct vertices $u = (x_1, y_1)$ and $v = (x_2, y_2)$ in $V_n$ are adjacent
+(\leandecl{GridAdj n}) if and only if $\max(|x_1 - x_2|, |y_1 - y_2|) \le 1$. The resulting
+simple graph is denoted $G_n$ (\leandecl{sqOctGrid n}). Concretely, around each lattice
+center $(3 u, 3 v)$ with $0 \le u, v \le n$, the four points $(3 u \pm 1, 3 v)$ and
+$(3 u, 3 v \pm 1)$ form a $4$-cycle of unit-diagonal intra-square edges; for
+$1 \le u, v \le n - 1$ all four points lie in $V_n$ and form an interior square, for
+boundary centers with $u \in \{0, n\}$ or $v \in \{0, n\}$ (not both) three points lie in
+$V_n$, and for the four corners $(u, v) \in \{0, n\}^2$ two adjacent points lie in $V_n$.
+Neighboring centers are connected by unit horizontal edges $\{(3 i + 1, 3 v), (3 i + 2, 3 v)\}$
+and unit vertical edges $\{(3 u, 3 j + 1), (3 u, 3 j + 2)\}$, so each cell
+$[3 i, 3 i + 3] \times [3 j, 3 j + 3]$ ($0 \le i, j \le n - 1$) encloses an $8$-cycle of
+$V_n$. Every vertex of $G_n$ lies on the $n \times n$ array of octagons: interior vertices
+have degree $3$, while outer perimeter vertices alternate between degrees $2$ and $3$, with
+two adjacent degree-$2$ vertices at each of the four grid corners.
+
+A \emph{dimer cover} of $G_n$ (\leandecl{IsDimerCover n}) is a finite set $M$ of unordered
+edges of $G_n$ such that every vertex $v \in V_n$ belongs to a unique edge in $M$; the
+finite set of all dimer covers is denoted $\Omega_n$ (\leandecl{DimerCover n}). The set of
+bounded faces of $G_n$ (\leandecl{GridFace n}) is the disjoint union
+\[
+\mathcal{F}_n = \bigl(\{0, \dots, n - 1\}^2\bigr) \sqcup \bigl(\{0, \dots, n - 2\}^2\bigr),
+\]
+where each left summand $f = \mathrm{inl}(i, j)$ denotes the octagonal face with vertex set
+(\leandecl{faceVertices n f}) $V_n \cap ([3 i, 3 i + 3] \times [3 j, 3 j + 3])$ of size $8$,
+and each right summand $f = \mathrm{inr}(u, v)$ denotes the interior square face centered at
+$(3(u + 1), 3(v + 1))$ with vertex set
+$\{w \in V_n : |w_1 - 3(u + 1)| + |w_2 - 3(v + 1)| = 1\}$ of size $4$. Writing $E(f)$
+(\leandecl{faceEdges n f}) for the set of edges of $G_n$ with both endpoints in the vertex
+set of $f$, the deterministic face-rotation map (\leandecl{rotateFace n f}) sends a matching
+$M$ to the symmetric difference $M \triangle E(f)$ if every vertex of $f$ is matched by $M$
+to another vertex of $f$, and leaves $M$ unchanged otherwise.
+
+For $n \ge 1$ (so $|\mathcal{F}_n| \ge 1$), the one-step transition matrix
+(\leandecl{faceFlipStep n}) on $\Omega_n$ is
+\[
+P_n(M, M') = \frac{|\{f \in \mathcal{F}_n : \mathrm{rotateFace}(n, f, M) = M'\}|}{|\mathcal{F}_n|},
+\]
+with $t$-step matrix power $P_n^t$ (\leandecl{faceFlipPow n t}) defined recursively by
+$P_n^0(M, M') = \mathbf{1}_{M = M'}$ and
+$P_n^{t + 1}(M, M') = \sum_{K \in \Omega_n} P_n^t(M, K) P_n(K, M')$. Let
+$\pi_n(M) = |\Omega_n|^{-1}$ denote the uniform probability weight
+(\leandecl{uniformDimer n}), let
+\[
+d_{\mathrm{tv}}(\mu, \nu) = \frac{1}{2} \sum_{M \in \Omega_n} |\mu(M) - \nu(M)|
+\]
+denote total variation distance (\leandecl{dimerTVDist n}), and for $\varepsilon \in \mathbb{R}$
+define the worst-case $\varepsilon$-mixing time (\leandecl{dimerMixingTime n}) by
+\[
+t_{\mathrm{mix}}^{(n)}(\varepsilon) = \inf\Bigl\{t \in \mathbb{N} :
+  \max_{M \in \Omega_n} d_{\mathrm{tv}}\bigl(P_n^t(M, \cdot), \pi_n\bigr) \le \varepsilon\Bigr\},
+\]
+with the standard natural-number infimum convention (which equals the least such $t$ whenever
+the set is nonempty, as guaranteed by ergodicity for every $n \ge 2$ and $\varepsilon > 0$).
+Finally, for any subset $S \subseteq \Omega_n$, define its conductance
+(\leandecl{gridSetConductance n}) under $(P_n, \pi_n)$ by
+\[
+\Phi_n(S) = \frac{\sum_{M \in S} \sum_{M' \in \Omega_n \setminus S} P_n(M, M')}{|S|}.
+\]
+Since $\pi_n$ is uniform, when $S$ is nonempty this coincides with
+$\sum_{M \in S,\, M' \notin S} \pi_n(M) P_n(M, M') / \pi_n(S)$.
+
+\subsection{Main theorems and scope}\label{subsec:main}
+Our formalized results establish the structural, ergodic, conductance, and mixing-time theory
+of $(G_n, \Omega_n, P_n)$.
+
+\begin{theorem}[Combinatorics, reversibility, and ergodicity]\label{thm:ergodic}
+The grid $G_n$, its dimer-cover space $\Omega_n$, and its face-rotation kernel $P_n$ satisfy
+the following properties\textup{:}
+\begin{enumerate}
+\item[\textup{(1)}] For every $n \ge 0$, $|V_n| = 4 n (n + 1)$
+  \textup{(}\leandecl{sqOctGrid\_card\_vertices}\textup{)},
+  $|\mathcal{F}_n| = n^2 + (n - 1)^2$ with truncated subtraction $(0 - 1)^2 = 0$ at $n = 0$
+  \textup{(}\leandecl{sqOctGrid\_card\_faces}\textup{)}, and $\Omega_n$ is nonempty
+  \textup{(}\leandecl{sqOctGrid\_dimerCover\_nonempty}\textup{)}.
+\item[\textup{(2)}] For every $n \ge 1$ and every pair of dimer covers
+  $M, M' \in \Omega_n$, the kernel satisfies row stochasticity
+  $\sum_{K \in \Omega_n} P_n(M, K) = 1$
+  \textup{(}\leandecl{sqOctGrid\_faceFlip\_stochastic}\textup{)} and the reversibility
+  identity $\pi_n(M) P_n(M, M') = \pi_n(M') P_n(M', M)$
+  \textup{(}\leandecl{sqOctGrid\_faceFlip\_reversible}\textup{)}.
+\item[\textup{(3)}] For every $n \ge 2$ and every $M \in \Omega_n$, total-variation ergodicity
+  $\lim_{t \to \infty} d_{\mathrm{tv}}(P_n^t(M, \cdot), \pi_n) = 0$ holds
+  \textup{(}\leandecl{sqOctGrid\_faceFlip\_ergodic}\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+Note that the hypothesis $n \ge 2$ in part~(3) is sharp: for $n = 1$, $G_1$ is a single
+$8$-cycle with $|\Omega_1| = 2$ and $|\mathcal{F}_1| = 1$, so $P_1$ transposes the two dimer
+covers deterministically at every step and has period $2$, whereas for every $n \ge 2$ each
+dimer cover admits at least one blocked bounded face (giving
+$P_n(M, M) \ge |\mathcal{F}_n|^{-1} > 0$, hence strict aperiodicity without adding artificial
+laziness).
+
+\begin{theorem}[Exponential conductance bottleneck]\label{thm:cond}
+There exists a constant $C_1 > 0$ such that for every integer $n \ge 2$, there exists a
+nonempty subset $S_n \subseteq \Omega_n$ satisfying $2 |S_n| \le |\Omega_n|$ and
+\begin{equation*}
+\Phi_n(S_n) \le C_1 \left(\frac{99}{100}\right)^n\tag{1.3}
+\end{equation*}
+\textup{(}\leandecl{sqOctGrid\_conductance\_exponential\_upper}\textup{)}.
+\end{theorem}
+
+\begin{theorem}[Exponential mixing-time lower bound]\label{thm:mix}
+For every $\varepsilon \in (0, 1 / 2)$, there exists a constant $C > 0$ \textup{(}explicitly
+$C = (1 / 2 - \varepsilon) / C_1$\textup{)} such that for every integer $n \ge 2$,
+\begin{equation*}
+t_{\mathrm{mix}}^{(n)}(\varepsilon) \ge C \left(\frac{100}{99}\right)^n\tag{1.4}
+\end{equation*}
+\textup{(}\leandecl{sqOctGrid\_mixingTime\_exponential\_lower}\textup{)}. In particular, at
+$\varepsilon = 1 / 4$, there exist real constants $C > 0$ and $\alpha > 1$ \textup{(}namely
+$\alpha = 100 / 99$\textup{)} such that $t_{\mathrm{mix}}^{(n)}(1 / 4) \ge C \alpha^n$ for
+all $n \ge 2$ \textup{(}\leandecl{mathoverflow\_168637}\textup{)}.
+\end{theorem}
+
+\begin{remark}[Scope and boundary geometry]\label{rem:scope}
+Propp's posting~\cite{Pro14} asks first about the specific fortress graph (which alternates
+protruding and recessed boundary squares around an Aztec-diamond-like frame) and then asks
+explicitly whether exponential mixing time can be established for \emph{some} family of
+finite subgraphs of the square-octagon graph. Theorems~\ref{thm:ergodic}
+through~\ref{thm:mix} answer the latter question unconditionally across all $n \ge 2$ (both
+even and odd) for the canonical family $G_n$ of $n \times n$ induced square-octagon grids,
+using the unweighted non-lazy single-face rotation chain (where $P_n$ is already aperiodic
+for $n \ge 2$, and adding a $1 / 2$ holding probability merely doubles the mixing time and
+halves the conductance), and simultaneously establish unweighted exponential slow mixing on
+$n \times n$ square-octagon grids without the biasing weights used by Bhakta and
+Randall~\cite{BR16,BR17}. Whether the unweighted face-rotation chain on Propp's fortress
+graph itself also mixes exponentially slowly remains an open problem: there the alternating
+boundary differs from our flat octagon-bounded perimeter, although the boundary-interior
+Kasteleyn Schur framework developed in Sections~\ref{sec:schur} through~\ref{sec:mixing}
+provides a natural starting point.
+\end{remark}
+
+\section{Markov Chain Properties and Six-Vertex Height Ergodicity}\label{sec:ergodic}
+
+\subsection{Corner coordinates, reversibility, and conductance lower bound}\label{subsec:corners}
+To analyze $G_n$ systematically, we reparametrize $V_n$ by \emph{grid corners} $(u, v, d)$
+with $0 \le u, v \le n$ and $d \in \{0, 1, 2, 3\}$, mapping to
+\[
+(x, y) = \bigl(3 u + \delta_x(d),\, 3 v + \delta_y(d)\bigr),
+\]
+where $(\delta_x, \delta_y)$ equals $(1, 0)$, $(0, 1)$, $(-1, 0)$, $(0, -1)$ for
+$d = 0, 1, 2, 3$ respectively, subject to the domain condition $(x, y) \in [0, 3 n]^2$
+(excluding $d = 2$ when $u = 0$, $d = 0$ when $u = n$, $d = 3$ when $v = 0$, and $d = 1$ when
+$v = n$). This bijection immediately counts $|V_n|$: there are $n (n + 1)$ horizontal pairs
+of opposing corners $\{(u, v, 0), (u + 1, v, 2)\}$ with $0 \le u < n$ and $0 \le v \le n$,
+together with $n (n + 1)$ vertical pairs $\{(u, v, 1), (u, v + 1, 3)\}$ with $0 \le u \le n$
+and $0 \le v < n$, giving $|V_n| = 4 n (n + 1)$ and simultaneously furnishing the canonical
+\emph{inter-square dimer cover} $M_{\mathrm{inter}} \in \Omega_n$ consisting of all
+$2 n (n + 1)$ horizontal and vertical inter-square edges (so $\Omega_n$ is nonempty for all
+$n \ge 0$). The face count $|\mathcal{F}_n| = n^2 + (n - 1)^2$ is immediate from the
+disjoint-union definition. Note also that $G_n$ is bipartite: setting the vertex parity
+$\mathrm{par}(u, v, d) = (u + v + d) \bmod 2$, every intra-square edge
+$\{(u, v, d), (u, v, (d \pm 1) \bmod 4)\}$ and every inter-square edge
+$\{(u, v, 0), (u + 1, v, 2)\}$ or $\{(u, v, 1), (u, v + 1, 3)\}$ joins a black vertex
+($\mathrm{par} = 0$) to a white vertex ($\mathrm{par} = 1$).
+
+For any bounded face $f \in \mathcal{F}_n$, the induced subgraph on its vertex set is a
+$2$-regular cycle ($C_4$ or $C_8$). Hence if every vertex of $f$ is matched within $f$ under
+$M \in \Omega_n$, then $M \cap E(f)$ is one of the two complementary perfect matchings of
+that cycle, so $M \triangle E(f)$ lies in $\Omega_n$ and every vertex of $f$ remains matched
+within $f$ under $M \triangle E(f)$. Thus $\mathrm{rotateFace}(n, f, \cdot)$ is an involution
+on $\Omega_n$ for every $f \in \mathcal{F}_n$. Summing over $f \in \mathcal{F}_n$ yields
+$\sum_{M'} P_n(M, M') = 1$ for $n \ge 1$, and the involution property gives symmetry
+$P_n(M, M') = P_n(M', M)$, hence detailed balance
+$\pi_n(M) P_n(M, M') = \pi_n(M') P_n(M', M)$ with respect to uniform $\pi_n$.
+
+In the first private section of \leandecl{Mathoverflow168637.lean}, we prove from first
+principles two standard finite Markov chain propositions~\cite{LP17,SJ89} without relying on
+any external Markov-chain library:
+\begin{enumerate}
+\item[\textup{(1)}] \emph{Finite irreducible aperiodic ergodicity.} If a stochastic matrix
+  $P$ on a nonempty finite state space $\Omega$ admits a stationary distribution $\pi$, is
+  irreducible (for all $x, y$ there exists $t$ with $P^t(x, y) > 0$), and has strictly
+  positive diagonal $P(x, x) > 0$ for all $x$, then there exist $T \ge 1$ and $\delta > 0$
+  such that $P^T(x, y) \ge \delta \pi(y)$ for all $x, y$, which implies contraction
+  $d_{\mathrm{tv}}(P^{k T}(x, \cdot), \pi) \le (1 - \delta)^k$ and monotonicity
+  $d_{\mathrm{tv}}(P^{t + 1}(x, \cdot), \pi) \le d_{\mathrm{tv}}(P^t(x, \cdot), \pi)$, hence
+  $d_{\mathrm{tv}}(P^t(x, \cdot), \pi) \to 0$.
+\item[\textup{(2)}] \emph{Reversible conductance lower bound}~\cite{LP17,SJ89}. If $(P, \pi)$
+  is reversible and ergodic and $S \subset \Omega$ satisfies $0 < \pi(S) \le 1 / 2$ and
+  $\sum_{x \in S,\, y \notin S} \pi(x) P(x, y) \le \phi \pi(S)$ with $\phi > 0$, then
+  induction on $t$ gives $\sum_{x \in S} \pi(x) \sum_{y \notin S} P^t(x, y) \le t \phi \pi(S)$.
+  Whenever $\max_x d_{\mathrm{tv}}(P^t(x, \cdot), \pi) \le \varepsilon$ with
+  $0 < \varepsilon < 1 / 2$, every $x \in S$ obeys
+  $\sum_{y \notin S} P^t(x, y) \ge (1 - \pi(S)) - \varepsilon \ge 1 / 2 - \varepsilon$;
+  averaging over $x \in S$ yields $t \phi \ge 1 / 2 - \varepsilon$ and therefore
+  $t_{\mathrm{mix}}(\varepsilon) \ge (1 / 2 - \varepsilon) / \phi$.
+\end{enumerate}
+
+\subsection{Six-vertex ice rule and height-function irreducibility}\label{subsec:height}
+\begin{proof}[Proof of Theorem~\ref{thm:ergodic}]
+Parts~(1) and~(2) follow from Section~\ref{subsec:corners}. To prove irreducibility of $P_n$
+for all $n \ge 1$, we construct an explicit integer-valued height function on the dual
+octagon-and-exterior lattice $\{0, 1, \dots, n + 1\}^2$, where $(i + 1, j + 1)$
+($0 \le i, j \le n - 1$) represents the octagonal face $\mathrm{inl}(i, j)$ and points with
+first or second coordinate in $\{0, n + 1\}$ lie along the exterior frame. Given
+$M \in \Omega_n$, each inter-square edge $e$ carries an occupation bit $b_M(e) \in \{0, 1\}$.
+Around any vertex $(u, v)$ ($0 \le u, v \le n$) of the square-center grid, let
+$h_E, h_N, h_W, h_S \in \{0, 1\}$ denote the occupation indicators of its incident east,
+north, west, and south inter-square edges (set to $0$ for missing exterior rays, where the
+two missing rays at each corner and one missing ray along each side leave the remaining
+corners of the truncated square matched internally or along the present inter-square edges).
+Counting the parity of occupied intra-square edges on the $4$-cycle at $(u, v)$ proves the
+\emph{six-vertex ice rule}: the sum $h_E + h_N + h_W + h_S$ is even (lying in $\{0, 2, 4\}$)
+and obeys the balanced conservation law
+\[
+h_E + h_W = h_N + h_S \quad \text{whenever } h_E + h_N + h_W + h_S \in \{0, 4\}
+  \text{ or } (h_E + h_W, h_N + h_S) = (1, 1);
+\]
+equivalently, assigning signed step $+1$ across an occupied inter-square edge and $-1$ across
+an unoccupied inter-square edge with alternating checkerboard orientation $(-1)^{u + v}$, the
+four signed increments around every square center $(u, v)$ with $h_E + h_W = h_N + h_S$ sum
+to zero:
+\[
+(-1)^{u + v}\bigl((2 h_E - 1) - (2 h_N - 1) + (2 h_W - 1) - (2 h_S - 1)\bigr) = 0.
+\]
+More concretely, at every square center $(u, v)$, the number of occupied incident
+inter-square edges belongs to $\{0, 2, 4\}$ (never $\{1, 3\}$): only the six-vertex states
+with $h_E + h_W = h_N + h_S$ arise because the two horizontal corners $d \in \{0, 2\}$ share
+one bipartite color and the two vertical corners $d \in \{1, 3\}$ share the opposite color,
+forcing $h_E + h_W = h_N + h_S$ at every single interior square (when adjacent edges such as
+$h_E = h_N = 1$ are occupied, the remaining corner pair is matched by a single intra-square
+edge; when all four are $0$, the four corners admit \emph{two} intra-square matchings related
+by a free square flip). The signed height differences across horizontal and vertical dual
+edges are therefore curl-free around every vertex $(u, v)$, defining a unique height function
+$H_M : \{0, \dots, n + 1\}^2 \to \mathbb{Z}$ normalized at $(0, 0)$ such that:
+\begin{enumerate}
+\item[\textup{(a)}] $H_M(a, b)$ has fixed parity determined solely by $(a, b)$ and agrees for
+  all $M \in \Omega_n$ at every boundary point $(a, b)$ with $a \in \{0, n + 1\}$ or
+  $b \in \{0, n + 1\}$;
+\item[\textup{(b)}] two dimer covers $M_1, M_2 \in \Omega_n$ with $H_{M_1} = H_{M_2}$ have
+  identical inter-square occupation bits, hence differ only by independent flips of interior
+  squares with zero occupied inter-square edges;
+\item[\textup{(c)}] if $H_{M_1} \ne H_{M_2}$, choose an interior dual site $(i + 1, j + 1)$
+  maximizing $|H_{M_1}(a, b) - H_{M_2}(a, b)|$, and by symmetry assume
+  $H_{M_1}(i + 1, j + 1) > H_{M_2}(i + 1, j + 1)$. Because $H_{M_1}(i + 1, j + 1)$ strictly
+  exceeds the heights of $M_1$ at all four dual neighbors (using fixed parity and unit
+  $\pm 1$ dual steps), all four inter-square edges along the octagon $\mathrm{inl}(i, j)$
+  have favorable occupation in $M_1$, and each adjoining interior square is either already
+  aligned to complete an alternating $8$-cycle around $\mathrm{inl}(i, j)$ or has all four
+  incident inter-square edges unoccupied so that a single preliminary interior square flip
+  aligns it without changing $H_{M_1}$. Rotating $\mathrm{inl}(i, j)$ then lowers
+  $H_{M_1}(i + 1, j + 1)$ by $2$ while fixing all other dual heights, strictly decreasing
+  $\sum_{a, b} |H_{M_1}(a, b) - H_{M_2}(a, b)|$.
+\end{enumerate}
+
+Induction on the total $\ell_1$ height discrepancy connects any two dimer covers in
+$\Omega_n$ by a finite sequence of face rotations, proving irreducibility for all $n \ge 1$.
+For aperiodicity when $n \ge 2$, examine the southwest octagon $f_0 = \mathrm{inl}(0, 0)$ and
+its eastern neighbor $f_1 = \mathrm{inl}(1, 0)$: if $f_0$ is not alternating in $M$, then
+$\mathrm{rotateFace}(n, f_0, M) = M$; if $f_0$ is alternating in $M$, then along the shared
+vertical edge $\{(3, 1), (3, 2)\}$ and its adjoining intra-square corners at $(3, 0)$ and
+$(3, 3)$, matching all vertices of $f_0$ inside $f_0$ forces $f_1$ to fail alternation (since
+occupying the shared vertical edge leaves the east corner $(4, 0)$ forced horizontally while
+blocking the alternating parity on $f_1$, and omitting the shared vertical edge leaves
+$(3, 1)$ and $(3, 2)$ matched into $f_0$ rather than $f_1$), so
+$\mathrm{rotateFace}(n, f_1, M) = M$. Hence $P_n(M, M) > 0$ for every $M \in \Omega_n$, and
+Proposition~(1) of Section~\ref{subsec:corners} gives part~(3).
+\end{proof}
+
+\section{Planar Kasteleyn Orientation, Boundary Defect, and Schur Reduction}\label{sec:schur}
+
+\subsection{Flat Kasteleyn sign matrix and restricted matching enumeration}\label{subsec:kast}
+Because $G_n$ is bipartite and finite of even order $2 m$ with $m = 2 n (n + 1)$, we
+partition $V_n = B_n \sqcup W_n$ into $|B_n| = |W_n| = m$ black and white vertices via
+$\mathrm{par}$ and define a real Kasteleyn matrix
+$\mathcal{K}_n \in \mathbb{R}^{B_n \times W_n}$ with entries in
+$\{-1, 0, +1\}$~\cite{Kas61,Kas63}. Explicitly, on every horizontal inter-square edge, every
+vertical inter-square edge, and three of the four edges of every square $4$-cycle $(u, v)$
+(namely $(0, 1)$, $(1, 2)$, and $(2, 3)$) we assign sign $+1$, while on the fourth
+intra-square edge $\{(u, v, 3), (u, v, 0)\}$ we assign sign $-1$. Verification of the
+Kasteleyn flat-cycle condition is immediate:
+\begin{enumerate}
+\item[\textup{(1)}] Around each interior square $(u, v)$ (length $4 \equiv 2 \pmod{4}$), the
+  ratio of alternating edge-sign products is $(+1)(+1) / ((+1)(-1)) = -1$.
+\item[\textup{(2)}] Around each octagon $\mathrm{inl}(i, j)$ (length $8 \equiv 0 \pmod{4}$),
+  the boundary cycle contains two horizontal inter-square edges (both $+1$), two vertical
+  inter-square edges (both $+1$), and four corner intra-square edges: $(0, 1)$ at $(i, j)$
+  ($+1$), $(1, 2)$ at $(i + 1, j)$ ($+1$), $(2, 3)$ at $(i + 1, j + 1)$ ($+1$), and $(3, 0)$
+  at $(i, j + 1)$ ($-1$). The four inter-square edges occupy one alternating matching of the
+  $8$-cycle (product $+1$) and the four intra-square edges occupy the complementary matching
+  (product $-1$).
+\end{enumerate}
+
+Each dimer cover $M \in \Omega_n$ corresponds to a unique bijection $\sigma_M$ from $B_n$
+onto $W_n$ satisfying $\mathcal{K}_n(b, \sigma_M(b)) \ne 0$ for all $b \in B_n$. Fixing a
+reference bijection to identify bijections with permutations, when $M'$ is obtained from $M$
+by rotating a single face $f$ of length $2 \ell$, the relative permutation
+$\sigma_M^{-1} \sigma_{M'}$ is an $\ell$-cycle of signature $(-1)^{\ell - 1}$. For a square
+($\ell = 2$), one has $(-1)^{\ell - 1} = -1$ and the product of Kasteleyn signs changes by
+$-1$, so the signed Leibniz term changes by $(-1)(-1) = +1$; for an octagon ($\ell = 4$),
+one has $(-1)^{\ell - 1} = -1$ and the Kasteleyn sign product again changes by $-1$, so the
+Leibniz
+term again changes by $+1$. Since $P_n$ is irreducible by Section~\ref{subsec:height},
+\emph{every} dimer cover $M \in \Omega_n$ contributes the same nonzero sign
+$\epsilon_n \in \{-1, +1\}$ to $\det \mathcal{K}_n$. In particular, for any edge subset $E_0$
+of $G_n$, zeroing the entries of $\mathcal{K}_n$ outside $E_0$ yields a matrix
+$\mathcal{K}_n[E_0]$ satisfying
+\begin{equation*}
+\bigl|\det \mathcal{K}_n[E_0]\bigr| = \bigl|\{M \in \Omega_n : M \subseteq E_0\}\bigr|.\tag{3.1}
+\end{equation*}
+
+\subsection{Alternating boundary phases, defect Lipschitz bound, and modular arc law}\label{subsec:defect}
+Walk counterclockwise around the outer perimeter of $G_n$ ($n \ge 1$). The perimeter cycle
+has $8 n$ edges alternating between $4 n$ inter-square perimeter edges (along the outer sides
+of the boundary octagons) and $4 n$ corner or side intra-square perimeter edges. Indexing the
+$4 n$ outer inter-square perimeter edges $e_0, e_1, \dots, e_{4 n - 1}$ in counterclockwise
+order ($n$ south horizontal edges along $y = 0$, $n$ east vertical edges along $x = 3 n$, $n$
+north horizontal edges along $y = 3 n$, and $n$ west vertical edges along $x = 0$), we
+construct two complementary reference dimer covers:
+\begin{itemize}
+\item the \emph{blue} reference matching $M_{\mathrm{blue}}$, which occupies every $e_t$ with
+  $t + \lfloor t / n \rfloor$ even (that is, $t$ even on the south and north sides and $t$
+  odd on the east and west sides, flipping parity at each two-vertex grid corner), matches
+  the remaining boundary vertices internally along the side squares, and pairs all interior
+  squares in a decoupled intra-square configuration;
+\item the \emph{red} reference matching $M_{\mathrm{red}}$, which occupies every $e_t$ with
+  $t + \lfloor t / n \rfloor$ odd, matches the complementary boundary-square edges, and
+  agrees with $M_{\mathrm{blue}}$ in the interior.
+\end{itemize}
+
+For any $M \in \Omega_n$, define the per-edge mismatch bit
+$\beta_t(M) = \mathbf{1}_{e_t \in M} \oplus \mathbf{1}_{e_t \in M_{\mathrm{blue}}} \in \{0, 1\}$
+(so $\beta_t(M) = 0$ when $M$ agrees with the blue phase at $e_t$ and $\beta_t(M) = 1$ when
+$M$ agrees with the red phase at $e_t$), and define the \emph{boundary defect}
+\[
+\mathrm{def}(M) = \sum_{t = 0}^{4 n - 1} \beta_t(M) \in \{0, 1, \dots, 4 n\}.
+\]
+Then $\mathrm{def}(M_{\mathrm{blue}}) = 0$ and $\mathrm{def}(M_{\mathrm{red}}) = 4 n$.
+Partition $\Omega_n$ at the midpoint $2 n$ into
+\[
+S_n^+ = \{M \in \Omega_n : \mathrm{def}(M) < 2 n\}, \qquad
+S_n^- = \{M \in \Omega_n : \mathrm{def}(M) \ge 2 n\},
+\]
+both nonempty since $M_{\mathrm{blue}} \in S_n^+$ and $M_{\mathrm{red}} \in S_n^-$, and set
+$S_n = S_n^+$ if $2 |S_n^+| \le |\Omega_n|$ and $S_n = S_n^-$ otherwise. Because each
+interior square face is disjoint from $\{e_0, \dots, e_{4 n - 1}\}$ and each octagonal face
+meets $\{e_0, \dots, e_{4 n - 1}\}$ in at most $2$ edges ($0$ for interior octagons, $1$ for
+non-corner side octagons, and $2$ for the four corner octagons), every single face rotation
+satisfies the Lipschitz bound
+\[
+\bigl|\mathrm{def}(\mathrm{rotateFace}(n, f, M)) - \mathrm{def}(M)\bigr| \le 2.
+\]
+Therefore any single transition crossing between $S_n^+$ and $S_n^-$ originates in the two
+slices $\{2 n - 2, 2 n - 1\}$ (if $S_n = S_n^+$) or $\{2 n, 2 n + 1\}$ (if $S_n = S_n^-$),
+giving, with $\mathcal{M}_d = \{M \in \Omega_n : \mathrm{def}(M) = d\}$,
+\begin{equation*}
+\Phi_n(S_n) \le \frac{\max\bigl(|\mathcal{M}_{2 n - 2}| + |\mathcal{M}_{2 n - 1}|,\,
+  |\mathcal{M}_{2 n}| + |\mathcal{M}_{2 n + 1}|\bigr)}{\min(|S_n^+|, |S_n^-|)}.\tag{3.2}
+\end{equation*}
+
+Now assume $n \ge 3$ and label the $N = 4 (n - 1)$ side boundary squares (each having $3$
+vertices in $V_n$: two outer vertices on the perimeter line and one inward-pointing
+\emph{tip} vertex adjacent to a unique interior-square vertex) in counterclockwise order
+$k = 0, 1, \dots, N - 1$: $0 \le k < n - 1$ along the south side ($v = 0$, $u = k + 1$, tip
+$d = 1$), $n - 1 \le k < 2(n - 1)$ along the east side ($u = n$, $v = k - (n - 1) + 1$, tip
+$d = 2$), $2(n - 1) \le k < 3(n - 1)$ along the north side ($v = n$,
+$u = n - 1 - (k - 2(n - 1))$, tip $d = 3$), and $3(n - 1) \le k < 4(n - 1)$ along the west
+side ($u = 0$, $v = n - 1 - (k - 3(n - 1))$, tip $d = 0$). Writing $r = 2 (n - 1)$ so
+$N = 2 r$, the tip vertex of side square $k$ alternates strictly in bipartite color: for even
+$k = 2 p$ ($p \in \{0, \dots, r - 1\}$) the tip is black and its unique interior neighbor
+$w_p$ is white, whereas for odd $k = 2 q + 1$ ($q \in \{0, \dots, r - 1\}$) the tip is white
+and its unique interior neighbor $b_q$ is black.
+
+For any $M \in \Omega_n$, let $I(M) \subseteq \{0, \dots, r - 1\}$ be the set of indices $p$
+whose bridge edge leaving side square $2 p$ belongs to $M$, and let
+$J(M) \subseteq \{0, \dots, r - 1\}$ be the set of indices $q$ whose bridge edge leaving side
+square $2 q + 1$ belongs to $M$. When side square $k$ does not use its bridge edge, its
+inward tip must match one of its two outer vertices, leaving the other outer vertex forced
+into a perimeter edge, so $\beta$ takes the same value before and after square $k$. When $k$
+uses its bridge edge, its two non-adjacent outer vertices are both forced outward into
+perimeter edges, flipping $\beta$ from $0$ to $1$ if $k = 2 p$ is even and from $1$ to $0$ if
+$k = 2 q + 1$ is odd. At each of the four grid corners, the two adjacent degree-$2$ corner
+vertices have no bridge edge, forcing $\beta$ to remain constant across every corner as well.
+Consequently, as $k$ runs cyclically through $0, 1, \dots, 2 r - 1$:
+\begin{enumerate}
+\item[\textup{(1)}] the crossed indices strictly alternate between even positions $2 p$
+  ($p \in I(M)$, where $\beta$ jumps $0 \to 1$) and odd positions $2 q + 1$ ($q \in J(M)$,
+  where $\beta$ jumps $1 \to 0$), so $|I(M)| = |J(M)|$;
+\item[\textup{(2)}] writing $L'(M) = \sum_{k = 0}^{N - 1} \beta_{\mathrm{post}(k)}(M)$ for
+  the sum of the $4 (n - 1)$ non-corner post-square defect bits, the $4$ remaining corner
+  defect bits satisfy
+  \[
+  L'(M) \le \mathrm{def}(M) \le L'(M) + 4;
+  \]
+\item[\textup{(3)}] if $I(M) = \emptyset$, then $\beta_t(M)$ is constant for all $t$, forcing
+  $\mathrm{def}(M) \in \{0, 4 n\}$;
+\item[\textup{(4)}] when $I(M) = \{p_0, \dots, p_{m - 1}\}$ and
+  $J(M) = \{q_0, \dots, q_{m - 1}\}$ are nonempty ($m \ge 1$), the intervals on which
+  $\beta = 1$ partition $\mathbb{Z} / (2 r \mathbb{Z})$ into $m$ disjoint forward arcs from
+  $2 p_a$ to $2 q_{\pi(a)} + 1$, giving the exact modular telescoping identity
+  \begin{equation*}
+  L'(M) \equiv \sum_{q \in J(M)} (2 q + 1) - \sum_{p \in I(M)} 2 p \pmod{2 r}.\tag{3.3}
+  \end{equation*}
+\end{enumerate}
+
+\subsection{Boundary-interior Schur complement and fiber upper bound}\label{subsec:schur}
+Partition the vertex set $V_n$ ($n \ge 3$) into the interior block $V_n^{\mathrm{int}}$
+consisting of all $4 (n - 1)^2$ corners of the $(n - 1)^2$ interior squares
+$(u, v) \in \{1, \dots, n - 1\}^2$, and the boundary block $V_n^{\mathrm{bd}}$ of size
+$4 n (n + 1) - 4 (n - 1)^2 = 16 n - 4$ consisting of all outer-square corners. Both blocks
+are balanced between $B_n$ and $W_n$: let
+$A_n \in \mathbb{R}^{B_n^{\mathrm{int}} \times W_n^{\mathrm{int}}}$ be the
+$2 (n - 1)^2 \times 2 (n - 1)^2$ interior submatrix of $\mathcal{K}_n$. In
+Section~\ref{subsec:neumann} we prove that $A_n$ is invertible for every $n \ge 1$. From the
+Schur complement $0 - U A_n^{-1} V$ of $A_n$, define the $r \times r$ \emph{boundary Green
+kernel} by
+\begin{equation*}
+K_n(p, q) = -\bigl(A_n^{-1}\bigr)(w_p, b_q) \qquad (p, q \in \{0, \dots, r - 1\}),\tag{3.4}
+\end{equation*}
+where $w_p \in W_n^{\mathrm{int}}$ is the unique interior neighbor of the black tip at side
+square $2 p$, $b_q \in B_n^{\mathrm{int}}$ is the unique interior neighbor of the white tip
+at side square $2 q + 1$, and all $2 r$ bridge edges carry Kasteleyn sign $+1$.
+
+Fix any nonempty equal-sized pair $(I, J)$ with $|I| = |J| = m \ge 1$. By strict alternation,
+once $(I, J)$ is nonempty and fixed, the outer-perimeter matching on
+$V_n^{\mathrm{bd}} \setminus (\mathrm{tips}(I) \cup \mathrm{tips}(J))$ is uniquely determined
+(if the cyclic order of $2 I$ and $2 J + 1$ fails to alternate, the fiber is empty; if it
+alternates, there is a unique boundary completion of weight $\pm 1$). Restricting
+$\mathcal{K}_n$ to this boundary completion, the fixed bridges on $I$ and $J$, and all
+interior edges, block-determinant elimination and~(3.1) yield
+\begin{equation*}
+\bigl|\{M \in \Omega_n : I(M) = I \text{ and } J(M) = J\}\bigr|
+  \le |\det A_n| \cdot \bigl|\det K_n[I, J]\bigr|,\tag{3.5}
+\end{equation*}
+where $K_n[I, J]$ denotes the $m \times m$ submatrix $(K_n(p, q))_{p \in I,\, q \in J}$.
+
+Conversely, for the lower bounds on $|S_n^+|$ and $|S_n^-|$, consider any set
+$G \subseteq \{0, \dots, r - 1\}$ of bulk indices satisfying $p > 0$ for all $p \in G$.
+Starting from $M_{\mathrm{blue}}$, for each $p \in G$ the single boundary-octagon interface
+between side squares $2 p$ and $2 p + 1$ permits a local switch that leaves $\beta_t = 0$
+everywhere outside square $2 p$ and flips solely $\beta_{\mathrm{post}(2 p)}$ from $0$ to $1$
+while opening the two bridges $(2 p, w_p)$ and $(2 p + 1, b_p)$. Allowing all $2^{|G|}$
+subsets $I \subseteq G$ of these mutually edge-disjoint local switches together with arbitrary
+interior matchings corresponds to restricting $\mathcal{K}_n$ to an admissible edge set
+$E_{\mathrm{blue}}(G)$; every matching $M \subseteq E_{\mathrm{blue}}(G)$ has
+$J(M) = I(M) \subseteq G$ and $\mathrm{def}(M) = |I(M)| \le |G|$. Similarly, starting from
+$M_{\mathrm{red}}$, at each $p \in G$ the interface between side squares $2 p - 1$ and $2 p$
+permits a local switch opening bridges $(2 p, w_p)$ and $(2 p - 1, b_{p - 1})$ that flips a
+single boundary bit from $1$ to $0$, defining a restricted edge set $E_{\mathrm{red}}(G)$
+whose matchings satisfy $I(M) \subseteq G$ and
+$\mathrm{def}(M) \ge 4 (n - 1) - |I(M)| \ge 4 (n - 1) - |G|$ (with $\mathrm{def}(M) = 4 n$
+when $I(M) = \emptyset$). Provided $|G| \le 2 n - 8$ (which holds for our bulk set below
+whenever $n \ge 2400$), every matching in $E_{\mathrm{blue}}(G)$ has
+$\mathrm{def}(M) \le 2 n - 8 < 2 n$ (lying in $S_n^+$) and every matching in
+$E_{\mathrm{red}}(G)$ has $\mathrm{def}(M) \ge 2 n + 4 \ge 2 n$ (lying in $S_n^-$). Applying
+the Schur complement identity
+$\det \bigl(\begin{smallmatrix} D & U \\ V & A_n \end{smallmatrix}\bigr)
+= \det(A_n) \det(D - U A_n^{-1} V)$ together with~(3.4) and flat-cycle sign coherence (which
+gives entrywise signs $s_n(p) \in \{-1, +1\}$ with $s_n(p) = -1$ on the south and east sides
+and $s_n(p) = +1$ on the north and west sides) yields
+\begin{align*}
+|S_n^+| &\ge |\det A_n| \cdot
+  \bigl|\det\bigl(I_{|G|} + \mathrm{diag}(s_n) K_n[G, G]\bigr)\bigr|,\tag{3.6}\\
+|S_n^-| &\ge |\det A_n| \cdot
+  \bigl|\det\bigl(I_{|G|} + \mathrm{diag}(s_n) K_n[G, G - 1]\bigr)\bigr|,\tag{3.7}
+\end{align*}
+where $G - 1 = \{p - 1 : p \in G\}$. Every factor of $|\det A_n|$ thus divides out
+identically.
+
+\section{Weighted Neumann Contraction, Gauge Symmetry, and Boundary Kernel}\label{sec:kernel}
+
+\subsection{Square-decoupled Neumann splitting and anisotropic exponential decay}\label{subsec:neumann}
+Index $B_n^{\mathrm{int}}$ and $W_n^{\mathrm{int}}$ by triples $(u, v, d)$ with
+$u, v \in \{1, \dots, n - 1\}$ and write $A_n = A_0 + J_n$, where $A_0$ is the block-diagonal
+intra-square Kasteleyn matrix and $J_n$ consists of all horizontal and vertical inter-square
+edges between interior squares. On each interior square $(u, v)$, the $2 \times 2$ block of
+$A_0$ is an orthogonal matrix scaled by $\sqrt{2}$ (namely
+$\bigl(\begin{smallmatrix} 1 & 1 \\ -1 & 1 \end{smallmatrix}\bigr)$ up to row ordering), so
+$A_0 A_0^{\mathsf{T}} = 2 I$ and hence $A_0^{-1} = \frac{1}{2} A_0^{\mathsf{T}}$ with exact
+entries in $\{-1 / 2, 0, +1 / 2\}$. Setting $T_n = -A_0^{-1} J_n$, we obtain the exact
+factorization
+\[
+A_n = A_0 (I - T_n), \qquad
+A_n^{-1} = (I - T_n)^{-1} A_0^{-1} = \sum_{m = 0}^{\infty} T_n^m A_0^{-1},
+\]
+whenever $T_n$ is a contraction. The unweighted Euclidean operator norm already satisfies
+$\|T_n\|_2 \le \|A_0^{-1}\|_2 \|J_n\|_2 = (1 / \sqrt{2}) \cdot 1 = 1 / \sqrt{2} < 1$, giving
+absolute convergence and invertibility of $A_n$ for every $n \ge 1$. Moreover, a single step
+of $T_n = -A_0^{-1} J_n$ first hops across an inter-square edge (changing $u + v$ by $\pm 1$
+via $J_n$) and then applies $-A_0^{-1}$ within the target square, mapping horizontal-facing
+corners ($d \in \{0, 2\}$) strictly to vertical-facing corners ($d \in \{1, 3\}$) and vice
+versa. Thus the two-step operator $T_n^2$ always executes one horizontal step (changing $u$
+by $\pm 1$) and one vertical step (changing $v$ by $\pm 1$), with entries of magnitude
+$1 / 4$ and at most $4$ decoupled compositions per $2 \times 2$ fiber.
+
+Concretely, for any positive exponential weights $b_x, b_y > 0$, conjugating $T_n$ by the
+diagonal matrix $D_{b_x, b_y}(u, v, d) = b_x^u b_y^v$ shows that the weighted Euclidean
+operator norm of $T_n^2$ satisfies
+\begin{equation*}
+\bigl\|D_{b_x, b_y} T_n^2 D_{b_x, b_y}^{-1}\bigr\|_2 \le \rho(b_x, b_y), \qquad
+\rho(b_x, b_y) = \frac{\max(b_x, b_x^{-1}) \max(b_y, b_y^{-1})}{2}.\tag{4.1}
+\end{equation*}
+At $b_x = b_y = 1$, this yields the uniform bound $\|T_n^2\|_2 \le 1 / 2$ (so
+$\|T_n^{2 k}\|_2 \le 2^{-k}$, matching the bound $1 / \sqrt{2}$ on $\|T_n\|_2$). Choosing
+$(b_x, b_y) = ((49 / 25)^{\pm 1}, 1)$ or $(1, (49 / 25)^{\pm 1})$ gives
+$\rho = 49 / 50 < 1$, and choosing $(b_x, b_y) = ((7 / 5)^{\pm 1}, (7 / 5)^{\pm 1})$ also
+gives $\rho = 49 / 50 < 1$. Summing the even and odd Neumann terms yields for every $n \ge 3$
+and all $p, q \in \{0, \dots, r - 1\}$, writing $(u_p, v_p)$ and $(u_q, v_q)$ for the
+interior square coordinates of $w_p$ and $b_q$,
+\begin{equation*}
+|K_n(p, q)| \le 85 \left(\frac{25}{49}\right)^{\max(|u_q - u_p|, |v_q - v_p|)}, \qquad
+|K_n(p, q)| \le 71 \left(\frac{5}{7}\right)^{|u_q - u_p| + |v_q - v_p|}.\tag{4.2}
+\end{equation*}
+
+\subsection{Ten-step south-row boundary Green kernel}\label{subsec:south}
+The numerical separation between $341 / 276$ and $11926123 / 9600000$ arises from evaluating
+the Neumann series of $K_n(p, q)$ along the south boundary row ($v_p = v_q = 1$, where
+$w_p = (u_0, 1, 3)$ with $u_0 = 2 p + 1$ and $b_q = (u_q, 1, 3)$ with $u_q = 2 q + 2$, so the
+horizontal displacement $s = u_q - u_0$ is odd) explicitly through order $m = 9$ (ten terms
+$m = 0, 1, \dots, 9$) and bounding the tail $m \ge 10$ in $\ell^2$. Assume $n \ge 2400$ and
+let $p$ lie on the south side with corner buffer $1148 \le 2 p$ and $2 p + 1148 < n - 1$. By
+(3.4), write
+\begin{equation*}
+K_n(p, q) = -\sum_{m = 0}^{\infty} \tau_m(p, q), \qquad
+\tau_m(p, q) = \bigl(T_n^m A_0^{-1}\bigr)(w_p, b_q).\tag{4.3}
+\end{equation*}
+The horizontal-vertical alternation of $T_n$ and vertical parity force $\tau_m(p, q) = 0$ for
+every south-row index $q$ unless $m = 4 t + 1$ ($t \ge 0$) and $|s| \le 2 t + 1$:
+\begin{itemize}
+\item $A_0^{-1} e_{b_q}$ is supported at $(u_q, 1)$ on horizontal directions $d \in \{0, 2\}$;
+\item after $m$ steps of $T_n$, horizontal directions appear only for even $m$ and vertical
+  directions only for odd $m$, so reaching the south-facing target requires odd
+  $m = 2 \ell + 1$, executing $\ell + 1$ horizontal steps and $\ell$ vertical steps;
+\item returning from $v = 1$ to $v = 1$ in $\ell$ unit vertical steps requires even
+  $\ell = 2 t$, hence $m = 4 t + 1$, and the $2 t + 1$ horizontal steps restrict support to
+  $|s| \le 2 t + 1$.
+\end{itemize}
+
+For $t = 0, 1, 2$ ($m = 1, 5, 9$), all intermediate walks stay within horizontal distance
+$5 \ll 1148$ of $u_0$ and height $v \le 3 \ll n - 1$, seeing only the half-plane boundary
+$v \ge 1$ and no east, west, or north boundaries. Symbolic half-plane lattice propagation
+gives the exact leading terms:
+\begin{itemize}
+\item $t = 0$ ($m = 1$, $|s| \le 1$): $\tau_1 = +1 / 4$ at $s = \pm 1$;
+\item $t = 1$ ($m = 5$, $|s| \le 3$): $\tau_5 = +1 / 64$ at $s = \pm 1$, and
+  $\tau_5 = -1 / 64$ at $s = \pm 3$;
+\item $t = 2$ ($m = 9$, $|s| \le 5$): $\tau_9 = 0$ at $s = \pm 1$, $\tau_9 = -1 / 512$ at
+  $s = \pm 3$, and $\tau_9 = +1 / 512$ at $s = \pm 5$.
+\end{itemize}
+At $t = 2$, destructive cancellation causes $\tau_9$ to vanish identically at $|s| = 1$,
+while $\tau_1 + \tau_5 = 1 / 4 + 1 / 64 = 17 / 64 = 0.265625$ reinforces the
+nearest-neighbor entry above $1 / 4$, and at $|s| = 3$ one has
+$|\tau_5 + \tau_9| = 9 / 512 = 0.017578125$.
+
+For every $t \ge 3$ ($m = 4 t + 1 \ge 13$), factor $\tau_{4 t + 1}(p, q)$ as the inner
+product $\langle (T_n^{\mathsf{T}})^2 e_{j_p},\, T_n^{4 t - 1} v_q \rangle$, where $j_p$
+identifies $w_p$ with $B_n^{\mathrm{int}}$ and $v_q = A_0^{-1} e_{b_q}$. Because $j_p$ lies
+on the south boundary $v = 1$, two of the four adjoint two-step branches are truncated by
+$v \ge 1$, giving $\|(T_n^{\mathsf{T}})^2 e_{j_p}\|_2^2 = 2 \cdot (1 / 4)^2 = 1 / 8$.
+Meanwhile, the vectors $v_q$ for distinct south-row indices $q$ are pairwise orthogonal with
+$\|v_q\|_2^2 = 1 / 2$, and
+$\|T_n^{4 t - 1}\|_2 \le \|T_n^{4 t - 2}\|_2 \|T_n\|_2 \le 2^{-(2 t - 1)} (1 / \sqrt{2})$
+(so $\|T_n^{4 t - 1}\|_2^2 \le 2^{-(4 t - 1)}$). Hence for any finite subset $F$ of south-row
+indices $q$ and any nonnegative weights $c_q \ge 0$, the Cauchy--Schwarz inequality gives
+\begin{equation*}
+\left(\sum_{q \in F} c_q |\tau_{4 t + 1}(p, q)|\right)^2
+  \le \frac{1}{8} \left(\frac{1}{16}\right)^t \sum_{q \in F} c_q^2.\tag{4.4}
+\end{equation*}
+Since $\tau_{4 t + 1}(p, q) = 0$ outside the $(2 t + 2)$-element odd-integer window
+$|s| \le 2 t + 1$, elementary rational arithmetic yields all three south-row estimates:
+\begin{enumerate}
+\item[\textup{(1)}] \emph{Nearest neighbors ($|s| = 1$).} Pushing two additional steps onto
+  the right vector, $\tau_{4 t + 1}(p, q) =
+  \langle (T_n^{\mathsf{T}})^2 e_{j_p},\, T_n^{4 t - 3} (T_n^2 v_q) \rangle$, boundary
+  truncation at $v = 1$ gives $\|T_n^2 v_q\|_2^2 = 4 \cdot (1 / 8)^2 = 1 / 16$, while
+  $\|T_n^{4 t - 3}\|_2^2 \le 2^{-(4 t - 3)}$. Thus for every $t = k + 3 \ge 3$,
+  $|\tau_{4 t + 1}(p, q)|^2 \le (1 / 8) \cdot 2^{-(4 t - 3)} \cdot (1 / 16) = 16^{-(t + 1)}$,
+  so $|\tau_{4 t + 1}(p, q)| \le 4^{-(t + 1)}$ and
+  $\sum_{t \ge 3} |\tau_{4 t + 1}(p, q)| \le (1 / 256) / (1 - 1 / 4) = 1 / 192$. By~(4.3),
+  \begin{equation*}
+  -K_n(p, q) \ge \frac{1}{4} + \frac{1}{64} - \frac{1}{192}
+    = \frac{25}{96} \approx 0.260417, \qquad
+  |K_n(p, q)| \le \frac{1}{4} + \frac{1}{64} + \frac{1}{192}
+    = \frac{13}{48} \approx 0.270833.\tag{4.5}
+  \end{equation*}
+\item[\textup{(2)}] \emph{Exponentially tilted south-row sum at $\alpha = 69 / 50 = 1.38$.}
+  For either sign $\sigma \in \{-1, +1\}$, setting $c_q = \alpha^{\sigma s}$ in~(4.4) on the
+  support $|s| \le 2 t + 1$ gives
+  $\sum_{|s| \le 2 t + 1,\, s \text{ odd}} \alpha^{2 \sigma s}
+  \le \alpha^{4 t + 2} / (1 - \alpha^{-4})$, so the $t$-th tail term decays geometrically as
+  $(\alpha^2 / 4)^t = (4761 / 10000)^t$ with prefactor bounded by $163 / 282$. Adding the
+  $t \le 2$ contribution
+  $\frac{17}{64}(\alpha + \alpha^{-1}) + \frac{9}{512}(\alpha^3 + \alpha^{-3})
+  + \frac{1}{512}(\alpha^5 + \alpha^{-5}) \approx 0.622095$ to the geometric tail
+  $(163 / 282)(4761 / 10000)^3 / (1 - 4761 / 10000) \approx 0.119065$ yields
+  \begin{equation*}
+  \sum_{q \in W_{\mathrm{south}}} |K_n(p, q)| \left(\frac{69}{50}\right)^{\sigma (u_q - u_0)}
+    \le \frac{7415}{10000}.\tag{4.6}
+  \end{equation*}
+\item[\textup{(3)}] \emph{One-sided and skipped one-sided unweighted south-row sums.} For
+  $\{s < 0\}$ (and symmetrically $\{s > 0\}$), the $t = k + 3$ tail window contains at most
+  $k + 4$ odd indices, while for $\{s < -1\}$ (or $\{s > 1\}$) it contains at most $k + 3$
+  odd indices and omits the $|s| = 1$ leading term. Bounding
+  $k + m \le m ((m + 1) / m)^k$ ($m \in \{3, 4\}$) and $\sqrt{2} \ge 141 / 100$ in~(4.4)
+  reduces both sums to convergent rational geometric series and yields
+  \begin{equation*}
+  \sum_{q \in W_{\mathrm{south}} :\, u_q < u_0} |K_n(p, q)| \le \frac{3160}{10000}, \qquad
+  \sum_{q \in W_{\mathrm{south}} :\, u_q < u_0 - 1} |K_n(p, q)| \le \frac{470}{10000},\tag{4.7}
+  \end{equation*}
+  with identical bounds for $u_q > u_0$ and $u_q > u_0 + 1$.
+\end{enumerate}
+
+\subsection{Quarter-turn and reflection gauge symmetry and global bulk bounds}\label{subsec:gauge}
+To transfer~(4.5)--(4.7) uniformly to all four sides of $G_n$ for both odd and even $n$,
+consider the counterclockwise quarter-turn
+$R(u, v, d) = (n - v, u, (d + 1) \bmod 4)$ and the horizontal reflection
+$(u, v, d) \mapsto (n - u, v, \bar{d})$ (swapping $d = 0 \leftrightarrow 2$ and fixing
+$d = 1, 3$). Neither map leaves the Kasteleyn sign function invariant (since $R$ moves the
+$-1$ square edge from $(3, 0)$ to $(0, 1)$), so we introduce the explicit vertex gauge
+\[
+g(u, v, d) = (-1)^v \cdot (-1)^{\mathbf{1}_{d = 3}} \in \{-1, +1\}
+\]
+for quarter-turn rotation (and a companion $\pm 1$ square gauge for horizontal reflection).
+Multiplication by $g(a) g(b)$ restores every interior Kasteleyn edge sign identically:
+$g(a) g(b) \mathcal{K}_n(R(a), R(b)) = \mathcal{K}_n(a, b)$. When $n$ is odd, $R$ preserves
+bipartite color, cycling the boundary index $k \mapsto (k + (n - 1)) \bmod 2 r$ by the even
+shift $n - 1$ and mapping $K_n$ to $\pm K_n$ directly. When $n$ is even, the half-turn $R^2$
+shifts $k$ by $2 (n - 1)$ (even) and handles the north side directly, whereas $R$ swaps black
+and white vertices, shifting $k$ by the odd amount $n - 1$ (so even tips $2 p$ map to odd
+tips and vice versa) and conjugating $A_n$ to $A_n^{\mathsf{T}}$ up to gauge, rewriting
+$|K_n(p, q)|$ on the east and west sides as a south-side column entry $|K_n(p'(q), q')|$ with
+fixed column buffer $1152 \le 2 q' + 1$ and $(2 q' + 1) + 1152 \le n - 1$. By one-step
+locality of $T_n$ and $T_{n + 1}$, the first $1148$ Neumann terms ($0 \le m < 1148$) do not
+reach the added right or top boundaries $u = n$ and $v = n$ of $G_{n + 1}$, giving the
+finite-propagation bound $|K_n(p'(q), q') - K_{n + 1}(p'(q), q')| \le 8 (1 / 2)^{574}$; and
+because $n + 1$ is odd, horizontal reflection along the south side of $G_{n + 1}$ flips
+bipartite color and reverses horizontal orientation, converting $K_{n + 1}(p'(q), q')$ into a
+bulk south-row entry $K_{n + 1}(p^*, q^*(q))$ of $G_{n + 1}$. Adding the finite-propagation
+error over $|a(p, q)| \le 1148$ (weighted sum at most
+$1149 \cdot 8 \cdot (4761 / 5000)^{574} < 10^{-4}$) and the decay estimate
+$85 (25 / 49)^{|a(p, q)|}$ from~(4.2) over $|a(p, q)| \ge 1149$ (weighted sum $< 10^{-4}$) to
+(4.6)--(4.7) yields uniform same-side bounds $742 / 1000$, $3165 / 10000$, and $475 / 10000$
+across all four sides and both parities of $n$, and transfers the signed nearest-neighbor
+estimate~(4.5) via $g(w_p) g(b_q)$, determining $s_n(p) = -1$ for $2 p < 2 (n - 1)$ (south
+and east sides) and $s_n(p) = +1$ for $2 p \ge 2 (n - 1)$ (north and west sides).
+
+For $n \ge 2400$, define the \emph{bulk index set}
+\[
+G_n^{\mathrm{bulk}} = \bigl\{p \in \{0, \dots, r - 1\} :
+  1152 \le (2 p) \bmod (n - 1) \text{ and } (2 p) \bmod (n - 1) + 1152 \le n - 1\bigr\}.
+\]
+Since $n \ge 2400$ implies $(n - 1) - 2304 \ge 95 > 0$, $G_n^{\mathrm{bulk}}$ is nonempty,
+stays at least $1152$ lattice units from every corner (exceeding the south-row buffer $1148$
+by $4$ to accommodate reflection shifts), satisfies $|G_n^{\mathrm{bulk}}| \le 2 n - 8$, and
+omits at most $r - |G_n^{\mathrm{bulk}}| \le 4616$ near-corner indices (so
+$2 n = r + 2 \le |G_n^{\mathrm{bulk}}| + 4618$). Define the signed cyclic arc displacement
+$a(p, q) \in (-r, r]$ as the unique representative congruent to $(2 q + 1) - 2 p$ modulo
+$2 r$. For every $p \in G_n^{\mathrm{bulk}}$:
+\begin{itemize}
+\item \emph{Same-side indices $q$} satisfy $a(p, q) = u_q - u_0$ in the counterclockwise side
+  coordinate and contribute at most $742 / 1000$ to the $\alpha^{\pm a(p, q)}$-weighted sum,
+  at most $3165 / 10000$ to the backward unweighted sum, and at most $475 / 10000$ to the
+  forward skipped sum.
+\item \emph{Adjacent-side indices $q$} have $\ell_1$ lattice distance
+  $|u_q - u_p| + |v_q - v_p|$ matching $|a(p, q)|$ up to $O(1)$ and at least $1152$. Because
+  $(5 / 7)(69 / 50) = 69 / 70 < 1$, the $\ell_1$ bound in~(4.2) dominates $(69 / 50)^{|a(p, q)|}$
+  with $(69 / 70)^{1152} < 10^{-7}$, bounding the combined weighted contribution of both
+  adjacent sides by $2 / 1000$ and their unweighted contribution by $1 / 10000$.
+\item \emph{Opposite-side indices $q$} have $\ell_\infty$ distance $n - 2$ and
+  $|a(p, q)| \le r = 2 (n - 1)$. Because $(25 / 49)(69 / 50)^2 = 4761 / 4900 < 1$, the
+  $\ell_\infty$ bound in~(4.2) dominates $(69 / 50)^{2 (n - 1)}$ uniformly for all
+  $n \ge 2400$ with $(4761 / 4900)^{2398} < 10^{-29}$, bounding both weighted and unweighted
+  opposite-side contributions by $4 / 10000$.
+\item \emph{Near-corner indices $p \notin G_n^{\mathrm{bulk}}$} obey the convergent geometric
+  sum $\sum_{d \ge 0} 71 (69 / 70)^d$ on their own side (at most $14000$) and on both
+  adjacent sides combined (at most $14000$) plus $4 / 10000$ on the opposite side, yielding
+  the $n$-independent weighted row bound $38000$.
+\end{itemize}
+
+Combining the same-side, adjacent-side, and opposite-side contributions yields the global
+kernel bounds for every $n \ge 2400$:
+\begin{enumerate}
+\item[\textup{(1)}] for all $p \in G_n^{\mathrm{bulk}}$, $s_n(p) K_n(p, p) \ge 25 / 96$ and
+  $s_n(p) K_n(p, p - 1) \ge 25 / 96$;
+\item[\textup{(2)}] for all $p \in G_n^{\mathrm{bulk}}$ and $\sigma \in \{-1, +1\}$,
+  $\sum_{q = 0}^{r - 1} |K_n(p, q)| (69 / 50)^{\sigma a(p, q)} \le 7445 / 10000$;
+\item[\textup{(3)}] for all $p \in G_n^{\mathrm{bulk}}$,
+  $\sum_{q \in G_n^{\mathrm{bulk}} :\, q < p} |K_n(p, q)| \le 317 / 1000$ and
+  $\sum_{q \in G_n^{\mathrm{bulk}} :\, q > p} |K_n(p, q)| \le 48 / 1000$, while for shifted
+  columns, $\sum_{q \in G_n^{\mathrm{bulk}} :\, q > p} |K_n(p, q - 1)| \le 317 / 1000$ and
+  $\sum_{q \in G_n^{\mathrm{bulk}} :\, q < p} |K_n(p, q - 1)| \le 48 / 1000$;
+\item[\textup{(4)}] for all $p \in \{0, \dots, r - 1\}$ and $\sigma \in \{-1, +1\}$,
+  $\sum_{q = 0}^{r - 1} |K_n(p, q)| (69 / 50)^{\sigma a(p, q)} \le 38000$.
+\end{enumerate}
+
+\section{Signed-Arc Upper Bound, Lower-Upper Lower Bound, and Slow Mixing}\label{sec:mixing}
+
+\subsection{Two-state injective-assignment upper bound on crossing slices}\label{subsec:upper}
+Fix $n \ge 2400$ and any crossing defect $d \in \{2 n - 2, 2 n - 1, 2 n, 2 n + 1\}$. Every
+$M \in \mathcal{M}_d$ has $I(M) \ne \emptyset$, $|I(M)| = |J(M)|$, and
+$d - 4 \le L'(M) \le d$, so $L_0 \le L'(M) \le 2 r - L_0$ with $L_0 = 2 n - 6$. Expanding
+$\det K_n[I, J]$ via the Leibniz formula and applying the triangle inequality gives
+\[
+\bigl|\det K_n[I, J]\bigr|
+  \le \sum_{\psi : I \xrightarrow{\sim} J} \prod_{p \in I} |K_n(p, \psi(p))|,
+\]
+where $\psi$ ranges over all bijections from $I$ to $J$. For each such $\psi$, the integer
+signed-arc sum $S(\psi) = \sum_{p \in I} a(p, \psi(p))$ satisfies
+$S(\psi) \equiv L'(M) \pmod{2 r}$ by~(3.3). Since $L_0 \le L'(M) \le 2 r - L_0$, every
+integer congruent to $L'(M)$ modulo $2 r$ obeys $|S(\psi)| \ge L_0$, so either
+$S(\psi) \ge L_0$ or $-S(\psi) \ge L_0$. Thus for every $\psi$, with $\alpha = 69 / 50 > 1$,
+\[
+1 \le \alpha^{-L_0}\bigl(\alpha^{S(\psi)} + \alpha^{-S(\psi)}\bigr)
+  = \alpha^{-L_0}\left(\prod_{p \in I} \alpha^{a(p, \psi(p))}
+    + \prod_{p \in I} \alpha^{-a(p, \psi(p))}\right).
+\]
+
+Summing over all pairs $(I, J)$ and bijections $\psi : I \xrightarrow{\sim} J$ embeds
+injectively into the set of all partial injections
+$f : \{0, \dots, r - 1\} \rightharpoonup \{0, \dots, r - 1\}$ (mapping each $p \notin I$ to
+$\bot$ with factor $1$, and each $p \in I$ to $\psi(p)$ with factor
+$|K_n(p, q)| \alpha^{\sigma a(p, q)}$). An independent-row bound
+$\prod_{p \in G_n^{\mathrm{bulk}}} (1 + 7445 / 10000)$ would give
+$1.7445 / 1.38 \approx 1.26413$, slightly above $1.24230$; enforcing solely the
+nearest-neighbor injectivity exclusion between row $k - 1$ selecting column $k - 1$
+($a(k - 1, k - 1) = +1$) and row $k$ selecting column $k - 1$ ($a(k, k - 1) = -1$) lowers the
+per-row base below $1.2356$.
+
+Explicitly, for $\sigma = +1$, scan rows $k = 0, 1, \dots, r - 1$ in ascending order with a
+Boolean state $z \in \{\mathrm{false}, \mathrm{true}\}$ recording whether row $k - 1$ chose
+column $k - 1$ (forbidding column $k - 1$ at row $k$ when $z = \mathrm{true}$), weighted by
+the two-state Lyapunov vector $w(\mathrm{false}) = 1$ and $w(\mathrm{true}) = 89 / 100$. For
+every bulk row $k \in G_n^{\mathrm{bulk}}$, write $x_1 = |K_n(k, k)| \alpha$ (which
+transitions to $z' = \mathrm{true}$ and is weighted by $89 / 100$, saving $(11 / 100) x_1$)
+and $x_2 = |K_n(k, k - 1)| \alpha^{-1}$ (omitted when $z = \mathrm{true}$). Using
+$x_1 \ge (25 / 96) \alpha$, $x_2 \ge (25 / 96) \alpha^{-1}$, and
+$\sum_q |K_n(k, q)| \alpha^{a(k, q)} \le 7445 / 10000$:
+\begin{itemize}
+\item from $z = \mathrm{false}$, the weighted step factor is at most
+  \[
+  1 + \frac{7445}{10000} - \frac{11}{100} \cdot \frac{25}{96} \cdot \frac{69}{50}
+    = \frac{54559}{32000} = 1.70496875 \le \frac{1705}{1000};
+  \]
+\item from $z = \mathrm{true}$, dividing by $w(\mathrm{true}) = 89 / 100$, the weighted step
+  factor is at most
+  \[
+  \frac{100}{89}\left(1 + \frac{7445}{10000} - \frac{25}{96} \cdot \frac{50}{69}
+    - \frac{11}{100} \cdot \frac{25}{96} \cdot \frac{69}{50}\right)
+    \approx 1.70366407 \le \frac{1705}{1000}.
+  \]
+\end{itemize}
+For $\sigma = -1$, where $a(k, k) = +1$ carries $\alpha^{-1}$ and $a(k, k - 1) = -1$ carries
+$\alpha$, running the same recurrence from $k = r - 1$ down to $0$ interchanges diagonal and
+subdiagonal and satisfies the same two rational bounds. At each of the at most $4616$
+non-bulk rows $k \notin G_n^{\mathrm{bulk}}$, the step factor is bounded by
+$(100 / 89)(1 + 38000) = (100 / 89) \cdot 38001 > 1705 / 1000$. Using~(3.5), $r < 2 n$, and
+$L_0 = 2 n - 6$, every slice $d \in \{2 n - 2, 2 n - 1, 2 n, 2 n + 1\}$ obeys
+\begin{equation*}
+|\mathcal{M}_d| \le |\det A_n| \cdot \frac{C_{\mathrm{num}}}{2}
+  \left(\frac{341}{276}\right)^{2 n},\tag{5.1}
+\end{equation*}
+where $(1705 / 1000) / (69 / 50) = 341 / 276$ and
+\[
+C_{\mathrm{num}} = 4 \cdot \frac{100}{89} \left(\frac{69}{50}\right)^6
+  \left(\frac{100}{89} \cdot 38001\right)^{4616}.
+\]
+
+\subsection{Asymmetric lower-upper determinant lower bound on both phases}\label{subsec:lower}
+For the denominator, set $M^+ = I_{|G|} + \mathrm{diag}(s_n) K_n[G, G]$ and
+$M^- = I_{|G|} + \mathrm{diag}(s_n) K_n[G, G - 1]$ with $G = G_n^{\mathrm{bulk}}$. Symmetric
+diagonal dominance does not reach $341 / 276$: subtracting the full off-diagonal row sum
+$0.317 + 0.048 = 0.365$ from $1 + 25 / 96 \approx 1.260417$ gives only $0.8954 < 1.2355$.
+Instead, we exploit the strong triangular asymmetry of $M^+$: in every row $i$, the diagonal
+is at least $d_0 = 1 + 25 / 96 = 121 / 96 \approx 1.260417$, the strict lower-triangular
+$\ell_1$ sum is at most $c_L = 317 / 1000$, and the strict upper-triangular $\ell_1$ sum is
+at most $c_U = 48 / 1000$. For $M^-$, the column shift $q \mapsto q - 1$ places the $25 / 96$
+subdiagonal entry onto the diagonal and reverses the asymmetry (strict upper sums at most
+$317 / 1000$, strict lower sums at most $48 / 1000$), so conjugation by the order-reversing
+permutation reduces $M^-$ to the identical lower-heavy hypothesis.
+
+Let $M \in \mathbb{R}^{m \times m}$ satisfy $M_{i i} \ge d_0$,
+$\sum_{j < i} |M_{i j}| \le c_L$, and $\sum_{j > i} |M_{i j}| \le c_U$ for all $i$, and
+define recursively the unit-lower-triangular matrix $L$ and upper-triangular matrix $U$ with
+$M = L U$ by
+\[
+L_{i j} = \frac{1}{U_{j j}}\biggl(M_{i j} - \sum_{k < j} L_{i k} U_{k j}\biggr)
+  \quad (j < i), \qquad
+U_{i j} = M_{i j} - \sum_{k < i} L_{i k} U_{k j} \quad (j \ge i).
+\]
+Whenever $a_U, b_L \ge 0$ and $\eta \in \mathbb{R}$ satisfy $\eta + a_U < 1$ together with
+\[
+c_U + b_L (d_0 a_U) \le d_0 a_U, \qquad
+c_L \le b_L d_0 (1 - \eta - a_U), \qquad
+b_L a_U \le \eta,
+\]
+strong induction on $i \in \{0, \dots, m - 1\}$ establishes simultaneously
+$\sum_{j < i} |L_{i j}| \le b_L$, $U_{i i} \ge d_0 (1 - \eta) > 0$, and
+$\sum_{j > i} |U_{i j}| \le d_0 a_U$ for every $i$: summing
+$d_0 (1 - \eta) |L_{i j}| \le |U_{j j}| |L_{i j}| \le |M_{i j}| + \sum_{k < j} |L_{i k}| |U_{k j}|$
+over $j < i$ gives
+$d_0 (1 - \eta) \sum_{j < i} |L_{i j}| \le c_L + d_0 a_U \sum_{k < i} |L_{i k}|$, hence
+$d_0 (1 - \eta - a_U) \sum_{j < i} |L_{i j}| \le c_L$; on the diagonal,
+$U_{i i} \ge M_{i i} - \sum_{k < i} |L_{i k}| |U_{k i}| \ge d_0 - b_L (d_0 a_U)
+\ge d_0 (1 - \eta)$; and above the diagonal,
+$\sum_{j > i} |U_{i j}| \le c_U + \sum_{k < i} |L_{i k}| \sum_{j > i} |U_{k j}|
+\le c_U + b_L (d_0 a_U) \le d_0 a_U$. Since $\det L = 1$, it follows that
+\[
+\det M = \prod_{i = 0}^{m - 1} U_{i i} \ge \bigl(d_0 (1 - \eta)\bigr)^m.
+\]
+
+For $d_0 = 121 / 96$, $c_L = 317 / 1000$, and $c_U = 48 / 1000$, choose
+\[
+a_U = \frac{53}{1000}, \qquad b_L = \frac{271}{1000}, \qquad \eta = \frac{1437}{100000}.
+\]
+Exact rational arithmetic confirms all four bounds: first $\eta + a_U = 6737 / 100000 < 1$,
+next $c_U + b_L (d_0 a_U) \approx 0.066103 \le 0.066802 \approx d_0 a_U$, third
+$c_L = 0.317 \le 0.318561 \approx b_L d_0 (1 - \eta - a_U)$, and finally
+$b_L a_U = 14363 / 1000000 \le 14370 / 1000000 = \eta$. The resulting per-row determinant
+base is
+\[
+\kappa_{\mathrm{den}} = \frac{121}{96}\left(1 - \frac{1437}{100000}\right)
+  = \frac{11926123}{9600000} \approx 1.24230448 > 1,
+\]
+matching~(1.1). Since $|G_n^{\mathrm{bulk}}| \ge 2 n - 4618$ and $\kappa_{\mathrm{den}} > 1$,
+setting $c_{\mathrm{den}} = \kappa_{\mathrm{den}}^{-4618} > 0$ in~(3.6)--(3.7) yields for
+every $n \ge 2400$
+\begin{equation*}
+|S_n^+| \ge |\det A_n| \cdot c_{\mathrm{den}}\, \kappa_{\mathrm{den}}^{2 n}, \qquad
+|S_n^-| \ge |\det A_n| \cdot c_{\mathrm{den}}\, \kappa_{\mathrm{den}}^{2 n}.\tag{5.2}
+\end{equation*}
+
+\subsection{Completion of the conductance and mixing-time proofs}\label{subsec:complete}
+\begin{proof}[Proof of Theorems~\ref{thm:cond} and~\ref{thm:mix}]
+Define the positive constants
+\[
+C_0 = \frac{C_{\mathrm{num}}}{c_{\mathrm{den}}}, \qquad
+C_1 = \max\left(C_0,\, \left(\frac{100}{99}\right)^{2400}\right).
+\]
+Fix any integer $n \ge 2$ and choose $S_n \in \{S_n^+, S_n^-\}$ with $S_n$ nonempty and
+$2 |S_n| \le |\Omega_n|$.
+
+If $n \ge 2400$, substituting~(5.1) for the two crossing slices (either
+$d \in \{2 n - 2, 2 n - 1\}$ or $d \in \{2 n, 2 n + 1\}$) and~(5.2) into~(3.2) cancels
+$|\det A_n|$ identically and gives, by~(1.2),
+\[
+\Phi_n(S_n) \le \frac{|\det A_n|\, C_{\mathrm{num}} (341 / 276)^{2 n}}
+  {|\det A_n|\, c_{\mathrm{den}} (11926123 / 9600000)^{2 n}}
+  = C_0 \left(\left(\frac{24800000}{24936439}\right)^2\right)^n
+  \le C_1 \left(\frac{99}{100}\right)^n,
+\]
+using the exact quotient $(341 / 276) / (11926123 / 9600000) = 24800000 / 24936439$, whose
+square is $(24800000 / 24936439)^2 \approx 0.98908700 \le 99 / 100$. If $2 \le n < 2400$, row
+stochasticity of $P_n$ yields $\Phi_n(S_n) \le 1 = (100 / 99)^n (99 / 100)^n$, which is at
+most $(100 / 99)^{2400} (99 / 100)^n \le C_1 (99 / 100)^n$. This proves~(1.3) and Theorem~\ref{thm:cond}.
+
+Finally, for any $\varepsilon \in (0, 1 / 2)$, set $C = (1 / 2 - \varepsilon) / C_1 > 0$. For
+every $n \ge 2$, applying Proposition~(2) of Section~\ref{subsec:corners} to the ergodic
+reversible chain $(P_n, \pi_n)$ (Theorem~\ref{thm:ergodic}) and the bottleneck set $S_n$ with
+$\phi = C_1 (99 / 100)^n > 0$ yields
+\[
+t_{\mathrm{mix}}^{(n)}(\varepsilon)
+  \ge \frac{1 / 2 - \varepsilon}{C_1 (99 / 100)^n}
+  = C \left(\frac{100}{99}\right)^n,
+\]
+establishing~(1.4). Specializing to $\varepsilon = 1 / 4$ gives
+$t_{\mathrm{mix}}^{(n)}(1 / 4) \ge C \alpha^n$ with $\alpha = 100 / 99 > 1$ for all
+$n \ge 2$, completing the proof of Theorem~\ref{thm:mix}.
+\end{proof}
+
+\section{Exact Small-Grid Data and Formalization Summary}\label{sec:data}
+
+\subsection{Exact enumeration on small square-octagon grids}\label{subsec:table}
+Table~\ref{tab:small} records exact values of the vertex count $|V_n| = 4 n (n + 1)$, bounded
+face count $|\mathcal{F}_n| = n^2 + (n - 1)^2$, total dimer-cover count
+$|\Omega_n| = |\det \mathcal{K}_n|$, interior Kasteleyn determinant $|\det A_n|$ (isolating
+the area-scale bulk factor), phase cardinalities $|S_n^+|$ and $|S_n^-|$, and exact set
+conductance $\Phi_n(S_n)$ of the smaller half-defect set $S_n$ for $1 \le n \le 6$ (computed
+via exact Kasteleyn determinants for $n \le 6$ and exhaustive state-space enumeration for
+$n \le 4$). Already for $n = 2, 3, 4$, $\Phi_n(S_n)$ drops rapidly with each unit increment
+in $n$ (reflecting the sharper free-space exponential barrier of which $(99 / 100)^n$ is a
+certified rigorous upper bound), while the normalized boundary ratio
+$|\Omega_n| / |\det A_n|$ grows only exponentially in $n$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact structural counts, dimer partition functions $|\Omega_n|$, interior bulk
+determinants $|\det A_n|$, half-defect phase sizes $|S_n^\pm|$, and cut conductances
+$\Phi_n(S_n)$ on $G_n$ for $1 \le n \le 6$.}\label{tab:small}
+\small
+\begin{tabular}{rrrrrrrrr}
+\hline
+$n$ & $|V_n|$ & $|\mathcal{F}_n|$ & $|\Omega_n|$ & $|\det A_n|$ & $|S_n^+|$ & $|S_n^-|$ & $\Phi_n(S_n)$ & decimal $\Phi_n(S_n)$ \\
+\hline
+$1$ & $8$ & $1$ & $2$ & $1$ & $1$ & $1$ & $1$ & $1.000000$ \\
+$2$ & $24$ & $5$ & $9$ & $2$ & $4$ & $5$ & $1 / 10$ & $0.100000$ \\
+$3$ & $48$ & $13$ & $164$ & $17$ & $65$ & $99$ & $24 / 845$ & $0.028402$ \\
+$4$ & $80$ & $25$ & $11236$ & $648$ & $5416$ & $5820$ & $353 / 33850$ & $0.010428$ \\
+$5$ & $120$ & $41$ & $3454961$ & $111554$ & -- & -- & -- & -- \\
+$6$ & $168$ & $61$ & $4419989289$ & $86750792$ & -- & -- & -- & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{\texorpdfstring{Verification map for \leandecl{Mathoverflow168637.lean}}{Verification map for Mathoverflow168637.lean}}\label{subsec:map}
+The full development is formalized in \leandecl{Mathoverflow168637.lean} inside the namespace
+\leandecl{Mathoverflow168637} without custom axioms, unproved assumptions, or reflection
+shortcuts; every exported theorem depends only on the standard foundational axioms
+\leandecl{propext}, \leandecl{Classical.choice}, and \leandecl{Quot.sound}. All sixteen public
+definitions precede the private helper section and all nine exported theorems, listed below
+in strictly ascending source order:
+\begin{itemize}
+\item \leandecl{IsSqOctCoord} (\leandecl{Mathoverflow168637.lean\#L22}): coordinate predicate
+  cutting out the $(4, 8^2)$ square-octagon lattice in $\mathbb{N} \times \mathbb{N}$.
+\item \leandecl{GridVertex} (\leandecl{Mathoverflow168637.lean\#L26}): vertex subtype $V_n$
+  of the $n \times n$ induced grid in $\{0, \dots, 3 n\}^2$.
+\item \leandecl{GridAdj} (\leandecl{Mathoverflow168637.lean\#L30}): unit $\ell_\infty$
+  adjacency relation on $V_n$.
+\item \leandecl{sqOctGrid} (\leandecl{Mathoverflow168637.lean\#L35}): simple graph $G_n$ on
+  $V_n$.
+\item \leandecl{IsDimerCover} (\leandecl{Mathoverflow168637.lean\#L43}): perfect-matching
+  predicate on finite edge sets of $G_n$.
+\item \leandecl{DimerCover} (\leandecl{Mathoverflow168637.lean\#L48}): state space $\Omega_n$
+  of all dimer covers of $G_n$.
+\item \leandecl{GridFace} (\leandecl{Mathoverflow168637.lean\#L52}): disjoint-union type
+  $\mathcal{F}_n$ of octagonal and interior square faces.
+\item \leandecl{faceVertices} (\leandecl{Mathoverflow168637.lean\#L56}): vertex set of a
+  bounded face $f \in \mathcal{F}_n$.
+\item \leandecl{faceEdges} (\leandecl{Mathoverflow168637.lean\#L68}): boundary cycle edge set
+  $E(f)$ of a bounded face $f \in \mathcal{F}_n$.
+\item \leandecl{rotateFace} (\leandecl{Mathoverflow168637.lean\#L73}): face-rotation
+  involution $M \mapsto M \triangle E(f)$ when $f$ is alternating (and $M$ otherwise).
+\item \leandecl{faceFlipStep} (\leandecl{Mathoverflow168637.lean\#L81}): one-step transition
+  kernel $P_n(M, M')$ of the uniform face-rotation chain.
+\item \leandecl{faceFlipPow} (\leandecl{Mathoverflow168637.lean\#L86}): $t$-step transition
+  kernel $P_n^t(M, M')$.
+\item \leandecl{uniformDimer} (\leandecl{Mathoverflow168637.lean\#L91}): uniform probability
+  weight $\pi_n = |\Omega_n|^{-1}$.
+\item \leandecl{dimerTVDist} (\leandecl{Mathoverflow168637.lean\#L95}): total variation
+  distance $d_{\mathrm{tv}}(\mu, \nu)$ on $\Omega_n$.
+\item \leandecl{dimerMixingTime} (\leandecl{Mathoverflow168637.lean\#L99}): worst-case
+  $\varepsilon$-mixing time $t_{\mathrm{mix}}^{(n)}(\varepsilon)$.
+\item \leandecl{gridSetConductance} (\leandecl{Mathoverflow168637.lean\#L104}): set
+  conductance $\Phi_n(S)$ under $(P_n, \pi_n)$.
+\item \leandecl{sqOctGrid\_card\_vertices}
+  (\leandecl{Mathoverflow168637.lean\#L9014}): proves the exact vertex count
+  $|V_n| = 4 n (n + 1)$ for every $n \ge 0$ (Theorem~\ref{thm:ergodic}(1)).
+\item \leandecl{sqOctGrid\_card\_faces} (\leandecl{Mathoverflow168637.lean\#L9019}): exact
+  face count $|\mathcal{F}_n| = n^2 + (n - 1)^2$ (Theorem~\ref{thm:ergodic}(1)).
+\item \leandecl{sqOctGrid\_dimerCover\_nonempty} (\leandecl{Mathoverflow168637.lean\#L9024}):
+  nonemptiness of $\Omega_n$ for all $n \ge 0$ (Theorem~\ref{thm:ergodic}(1)).
+\item \leandecl{sqOctGrid\_faceFlip\_stochastic} (\leandecl{Mathoverflow168637.lean\#L9028}):
+  row stochasticity of $P_n$ for all $n \ge 1$ (Theorem~\ref{thm:ergodic}(2)).
+\item \leandecl{sqOctGrid\_faceFlip\_reversible} (\leandecl{Mathoverflow168637.lean\#L9033}):
+  detailed balance of $P_n$ with respect to $\pi_n$ for all $n \ge 1$
+  (Theorem~\ref{thm:ergodic}(2)).
+\item \leandecl{sqOctGrid\_faceFlip\_ergodic} (\leandecl{Mathoverflow168637.lean\#L9038}):
+  total-variation convergence $P_n^t(M, \cdot) \to \pi_n$ for all $n \ge 2$ and
+  $M \in \Omega_n$ (Theorem~\ref{thm:ergodic}(3)).
+\item \leandecl{sqOctGrid\_conductance\_exponential\_upper}
+  (\leandecl{Mathoverflow168637.lean\#L9045}): exponential conductance upper bound
+  $\Phi_n(S_n) \le C_1 (99 / 100)^n$ for all $n \ge 2$ (Theorem~\ref{thm:cond}).
+\item \leandecl{sqOctGrid\_mixingTime\_exponential\_lower}
+  (\leandecl{Mathoverflow168637.lean\#L9052}): exponential mixing-time lower bound
+  $t_{\mathrm{mix}}^{(n)}(\varepsilon) \ge C (100 / 99)^n$ for all
+  $\varepsilon \in (0, 1 / 2)$ and $n \ge 2$ (Theorem~\ref{thm:mix}).
+\item \leandecl{mathoverflow\_168637} (\leandecl{Mathoverflow168637.lean\#L9058}): existence
+  of $C > 0$ and $\alpha > 1$ with $t_{\mathrm{mix}}^{(n)}(1 / 4) \ge C \alpha^n$ for all
+  $n \ge 2$ (Theorem~\ref{thm:mix}).
+\end{itemize}
+
+\begin{thebibliography}{10}
+
+\bibitem{BR16}
+P.~Bhakta and D.~Randall, \emph{Sampling weighted perfect matchings on the square-octagon
+lattice}, in 2016 Proceedings of the Thirteenth Workshop on Analytic Algorithmics and
+Combinatorics (ANALCO), Society for Industrial and Applied Mathematics, Philadelphia, 2016,
+pp.~46--55. \url{https://doi.org/10.1137/1.9781611974324.5}
+
+\bibitem{BR17}
+P.~Bhakta and D.~Randall, \emph{Sampling weighted perfect matchings on the square-octagon
+lattice}, Theoret.\ Comput.\ Sci.\ \textbf{699} (2017), 21--32.
+\url{https://doi.org/10.1016/j.tcs.2017.01.014}
+
+\bibitem{EKLP92}
+N.~Elkies, G.~Kuperberg, M.~Larsen, and J.~Propp, \emph{Alternating-sign matrices and domino
+tilings (Part~I)}, J.~Algebraic Combin.\ \textbf{1} (1992), no.~2, 111--132.
+\url{https://doi.org/10.1023/A:1022420103267}
+
+\bibitem{Kas61}
+P.~W.~Kasteleyn, \emph{The statistics of dimers on a lattice}, Physica \textbf{27} (1961),
+no.~12, 1209--1225. \url{https://doi.org/10.1016/0031-8914(61)90063-5}
+
+\bibitem{Kas63}
+P.~W.~Kasteleyn, \emph{Dimer statistics and phase transitions}, J.~Math.\ Phys.\ \textbf{4}
+(1963), no.~2, 287--293. \url{https://doi.org/10.1063/1.1703953}
+
+\bibitem{LP17}
+D.~A.~Levin and Y.~Peres, \emph{Markov Chains and Mixing Times}, 2nd ed., American
+Mathematical Society, Providence, RI, 2017. \url{https://doi.org/10.1090/mbk/107}
+
+\bibitem{Pro01}
+J.~Propp, \emph{The many faces of alternating-sign matrices}, Discrete Math.\ Theor.\ Comput.\
+Sci.\ Proc.\ \textbf{AA} (2001), 43--58. \url{https://doi.org/10.46298/dmtcs.2292}
+
+\bibitem{Pro14}
+J.~Propp, \emph{Mixing time for dimers on the square-octagon graph}, MathOverflow question
+168637 (asked May 30, 2014; revised September 8, 2014).
+\url{https://mathoverflow.net/questions/168637}
+
+\bibitem{SSSG26}
+J.~Shah, L.~Shou, J.~Shuler, and V.~Galitski, \emph{Breakdown of the thermodynamic limit in
+quantum spin and dimer models}, Phys.\ Rev.\ X \textbf{16} (2026), no.~2, 021020.
+\url{https://doi.org/10.1103/ckrx-wbct}
+
+\bibitem{SJ89}
+A.~Sinclair and M.~Jerrum, \emph{Approximate counting, uniform generation and rapidly mixing
+Markov chains}, Inform.\ and Comput.\ \textbf{82} (1989), no.~1, 93--133.
+\url{https://doi.org/10.1016/0890-5401(89)90067-9}
+
+\end{thebibliography}
+
+\end{document}

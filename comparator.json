@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow168637.sqOctGrid_card_vertices",
+    "Mathoverflow168637.sqOctGrid_card_faces",
+    "Mathoverflow168637.sqOctGrid_dimerCover_nonempty",
+    "Mathoverflow168637.sqOctGrid_faceFlip_stochastic",
+    "Mathoverflow168637.sqOctGrid_faceFlip_reversible",
+    "Mathoverflow168637.sqOctGrid_faceFlip_ergodic",
+    "Mathoverflow168637.sqOctGrid_conductance_exponential_upper",
+    "Mathoverflow168637.sqOctGrid_mixingTime_exponential_lower",
+    "Mathoverflow168637.mathoverflow_168637"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

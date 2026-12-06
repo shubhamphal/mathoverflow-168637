@@ -1,0 +1,370 @@
+version: "v0.4"
+
+project:
+  name: "mathoverflow-168637"
+  description: >
+    Complete Lean 4 and Mathlib formalization addressing MathOverflow Question 168637 posed by
+    James Propp (May 30, 2014; revised September 8, 2014) and proving unweighted exponential slow
+    mixing for uniform single-face rotation Glauber dynamics on dimer covers (perfect matchings)
+    of the canonical n x n induced finite subgraphs G_n of the (4, 8^2) square-octagon lattice,
+    including the unweighted uniform dimer regime left open by Bhakta and Randall (2016, 2017).
+    From three Mathlib imports, we define G_n (having 4 n (n + 1) vertices and n^2 + (n - 1)^2
+    bounded faces: n^2 octagons and (n - 1)^2 interior squares), its dimer-cover state space, the
+    non-lazy uniform face-rotation Markov kernel, total variation distance, worst-case
+    epsilon-mixing time, and set conductance; establish nonemptiness for all n >= 0, stochasticity
+    and uniform reversibility for all n >= 1, and ergodicity (total-variation convergence to the
+    uniform distribution from every starting dimer cover) for all n >= 2 via a curl-free
+    six-vertex height function; prove an exponential bottleneck conductance upper bound
+    C_1 (99 / 100)^n across all n >= 2 (both even and odd) via a boundary-interior planar
+    Kasteleyn Schur reduction that cancels the bulk determinant |det A_n|, a ten-step
+    parity-alternating weighted Neumann expansion with quarter-turn and reflection gauge symmetry,
+    a signed-arc two-state dynamic program (per-pair base 341 / 276), and an asymmetric
+    lower-upper determinant lower bound (per-pair base 11926123 / 9600000); and deduce an
+    exponential mixing-time lower bound C (100 / 99)^n for every epsilon in (0, 1 / 2) and in
+    particular at epsilon = 1 / 4.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+  license: "Apache-2.0"
+
+classification:
+  arxiv:
+    - "math-ph"
+    - "math.CO"
+    - "math.PR"
+  msc2020:
+    - "60J10"
+    - "82B20"
+    - "05C70"
+    - "68W20"
+
+sources:
+  - title: "Exponentially Slow Mixing for Unweighted Dimers on Finite Square-Octagon Grids"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_168637.pdf"
+    relationship: "other"
+    note: >
+      Accompanying self-contained 16-page AMS paper (LaTeX source at paper/mathoverflow_168637.tex)
+      proving exact vertex and face counts, nonemptiness, stochasticity, uniform reversibility,
+      six-vertex height ergodicity for all n >= 2, exponential conductance upper bound
+      O((99 / 100)^n), and exponential worst-case epsilon-mixing time lower bound
+      Omega((100 / 99)^n) for every epsilon in (0, 1 / 2) and all n >= 2 on the canonical n x n
+      induced square-octagon grid G_n (while noting that slow mixing on the specific
+      alternating-boundary fortress graph remains open), aligned 1-to-1 with all 16 public
+      definitions and 9 exported theorems of Mathoverflow168637.lean.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Mixing time for dimers on the square-octagon graph"
+    authors:
+      - "James Propp"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/168637"
+    relationship: "background"
+    note: >
+      MathOverflow Question 168637 (asked May 30, 2014; revised September 8, 2014), asking whether
+      the worst-case mixing time of the uniform elementary face-rotation Markov chain on dimer
+      covers grows exponentially on the fortress graphs or on some family of finite subgraphs of
+      the (4, 8^2) square-octagon graph.
+  - title: "Sampling weighted perfect matchings on the square-octagon lattice"
+    authors:
+      - "P. Bhakta"
+      - "D. Randall"
+    type: "paper"
+    location: "https://doi.org/10.1137/1.9781611974324.5"
+    relationship: "background"
+    note: >
+      2016 Proceedings of the Thirteenth Workshop on Analytic Algorithmics and Combinatorics
+      (ANALCO), SIAM, Philadelphia, 2016, pp. 46-55; conference version analyzing weighted local
+      Markov chains on square-octagon lattice regions via turning-path configurations and leaving
+      the unweighted uniform dimer point open.
+  - title: "Sampling weighted perfect matchings on the square-octagon lattice"
+    authors:
+      - "P. Bhakta"
+      - "D. Randall"
+    type: "paper"
+    location: "https://doi.org/10.1016/j.tcs.2017.01.014"
+    relationship: "background"
+    note: >
+      Theoretical Computer Science 699 (2017), 21-32; journal version proving slow and rapid
+      mixing regimes for biased weighted matchings on square-octagon lattice subgraphs.
+  - title: "Alternating-sign matrices and domino tilings (Part I)"
+    authors:
+      - "N. Elkies"
+      - "G. Kuperberg"
+      - "M. Larsen"
+      - "J. Propp"
+    type: "paper"
+    location: "https://doi.org/10.1023/A:1022420103267"
+    relationship: "background"
+    note: >
+      Journal of Algebraic Combinatorics 1 (1992), no. 2, 111-132; background on planar dimer
+      models, Aztec-diamond domino tilings, and alternating-sign matrix correspondences.
+  - title: "The statistics of dimers on a lattice"
+    authors:
+      - "P. W. Kasteleyn"
+    type: "paper"
+    location: "https://doi.org/10.1016/0031-8914(61)90063-5"
+    relationship: "background"
+    note: >
+      Physica 27 (1961), no. 12, 1209-1225; background on signed determinant enumeration of
+      perfect matchings on planar lattice graphs.
+  - title: "Dimer statistics and phase transitions"
+    authors:
+      - "P. W. Kasteleyn"
+    type: "paper"
+    location: "https://doi.org/10.1063/1.1703953"
+    relationship: "background"
+    note: >
+      Journal of Mathematical Physics 4 (1963), no. 2, 287-293; background on flat Kasteleyn
+      orientations on planar graphs.
+  - title: "Markov Chains and Mixing Times"
+    authors:
+      - "D. A. Levin"
+      - "Y. Peres"
+    type: "book"
+    location: "https://doi.org/10.1090/mbk/107"
+    relationship: "background"
+    note: >
+      Second edition, American Mathematical Society, Providence, RI, 2017; background on total
+      variation mixing time, finite-chain ergodicity, and conductance bounds.
+  - title: "The many faces of alternating-sign matrices"
+    authors:
+      - "J. Propp"
+    type: "paper"
+    location: "https://doi.org/10.46298/dmtcs.2292"
+    relationship: "background"
+    note: >
+      Discrete Mathematics and Theoretical Computer Science Proceedings AA (2001), 43-58;
+      background on six-vertex square-ice configurations, height functions, and alternating-sign
+      matrices.
+  - title: "Breakdown of the thermodynamic limit in quantum spin and dimer models"
+    authors:
+      - "J. Shah"
+      - "L. Shou"
+      - "J. Shuler"
+      - "V. Galitski"
+    type: "paper"
+    location: "https://doi.org/10.1103/ckrx-wbct"
+    relationship: "background"
+    note: >
+      Physical Review X 16 (2026), no. 2, 021020; background on boundary-driven macroscopic phase
+      sensitivity in dimer models related to the Aztec diamond and square-octagon fortress.
+  - title: "Approximate counting, uniform generation and rapidly mixing Markov chains"
+    authors:
+      - "A. Sinclair"
+      - "M. Jerrum"
+    type: "paper"
+    location: "https://doi.org/10.1016/0890-5401(89)90067-9"
+    relationship: "background"
+    note: >
+      Information and Computation 82 (1989), no. 1, 93-133; background on conductance of
+      reversible finite Markov chains and bottleneck mixing-time bounds.
+
+status:
+  scope: >
+    Complete, self-contained formalization from three Mathlib imports of the canonical n x n
+    induced (4, 8^2) square-octagon grid sqOctGrid n, dimer covers DimerCover n, bounded octagon
+    and interior square faces GridFace n, deterministic face rotation rotateFace n, the uniform
+    non-lazy face-rotation transition matrix faceFlipStep n and its powers faceFlipPow n, uniform
+    distribution uniformDimer n, total variation distance dimerTVDist n, worst-case mixing time
+    dimerMixingTime n, and set conductance gridSetConductance n; finite-chain ergodicity and
+    reversible conductance lower bounds proved from first principles; six-vertex height-function
+    irreducibility and non-lazy aperiodicity for all n >= 2; flat bipartite Kasteleyn sign
+    enumeration, alternating boundary defect slices, and boundary-interior Schur reduction;
+    square-decoupled anisotropic weighted Neumann decay, ten-step symbolic south-row boundary
+    Green-kernel evaluation, and quarter-turn plus reflection gauge transfer across all four sides
+    for both odd and even n >= 2400; two-state injective signed-arc upper bound with base
+    341 / 276; asymmetric lower-upper determinant lower bound on both phases with base
+    11926123 / 9600000; exponential bottleneck conductance O((99 / 100)^n); and exponential
+    mixing-time lower bound Omega((100 / 99)^n) for every epsilon in (0, 1 / 2) and at
+    epsilon = 1 / 4 across all n >= 2.
+  completeness: "complete"
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind proving and verification pipeline"
+      tool_setup: >
+        Gemini system performing proof construction, Lean 4 formalization against Mathlib, kernel
+        and axiom verification, comparator checking, and AMS paper preparation.
+      scope: >
+        Six-vertex height-function irreducibility and aperiodicity, planar Kasteleyn orientation
+        and boundary-interior Schur reduction, parity-alternating weighted Neumann contraction,
+        ten-step half-plane boundary Green-kernel computation and quarter-turn/reflection gauge
+        transfer for odd and even grids, two-state signed-arc partial-injection dynamic program,
+        asymmetric lower-upper Gaussian factorization lower bound, Lean 4 formalization in
+        Mathoverflow168637.lean, and companion paper paper/mathoverflow_168637.tex.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: >
+    Verified statement fidelity of all 16 public definitions and all 9 exported theorems against
+    MathOverflow Question 168637 (James Propp) and the unweighted square-octagon grid face-flip
+    chain (with explicit note that the alternating-boundary fortress graph itself remains open),
+    checked zero-sorry zero-warning and standard-axiom-only compilation under mathlibStandardSet
+    linters without custom option overrides, verified Challenge.lean against Solution.lean across
+    all 9 exported theorems with the official Lean comparator, independently verified exact
+    Kasteleyn determinants for 1 <= n <= 6, exhaustive state-space phase sizes and conductances
+    for 1 <= n <= 4, half-plane Neumann coefficients through m = 9, and all rational dynamic
+    programming and lower-upper factorization inequalities, and checked 1-to-1 alignment with
+    paper/mathoverflow_168637.tex.
+
+dependencies:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  mathlib: "v4.35.0-rc2"
+
+entrypoints:
+  - "Mathoverflow168637"
+
+alignment:
+  definitions:
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.IsSqOctCoord"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Square-octagon lattice coordinate predicate on N x N cutting out the (4, 8^2) tiling."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.GridVertex"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Finite vertex subtype V_n of pairs in Fin (3 * n + 1)^2 satisfying IsSqOctCoord."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.GridAdj"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Unit l_infinity adjacency relation between distinct vertices of GridVertex n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.sqOctGrid"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Canonical n x n induced finite SimpleGraph G_n of the (4, 8^2) square-octagon lattice."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.IsDimerCover"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Perfect-matching predicate on finite sets of unordered edges of sqOctGrid n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.DimerCover"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Finite state space Omega_n of all dimer covers (perfect matchings) of sqOctGrid n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.GridFace"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Disjoint-union type F_n of the n^2 octagons and (n - 1)^2 interior squares of sqOctGrid n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.faceVertices"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Finset of the 8 octagon vertices or 4 interior-square vertices of f : GridFace n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.faceEdges"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Finset E(f) of boundary cycle edges of sqOctGrid n induced by faceVertices n f."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.rotateFace"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Deterministic face rotation symmDiff M (faceEdges n f) when f is alternating, else M."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.faceFlipStep"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "One-step transition kernel P_n(M, M') of the uniform single-face rotation Markov chain."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.faceFlipPow"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Iterated t-step transition matrix power P_n^t(M, M') on DimerCover n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.uniformDimer"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Uniform stationary probability weight pi_n = (Fintype.card (DimerCover n))^{-1}."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.dimerTVDist"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Total variation distance (1 / 2) * sum_M |mu M - nu M| on DimerCover n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.dimerMixingTime"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Worst-case epsilon-mixing time t_mix^(n)(epsilon) of faceFlipStep n on DimerCover n."
+    - source: "Section 1.2"
+      lean: "Mathoverflow168637.gridSetConductance"
+      module: "Mathoverflow168637"
+      status: "exact"
+      note: "Set conductance Phi_n(S) = Q(S, S^c) / pi_n(S) of S under faceFlipStep n and uniformDimer n."
+  statements:
+    - source: "Theorem 1.1(1)"
+      lean: "Mathoverflow168637.sqOctGrid_card_vertices"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Exact vertex count Fintype.card (GridVertex n) = 4 * n * (n + 1) for every n : N."
+    - source: "Theorem 1.1(1)"
+      lean: "Mathoverflow168637.sqOctGrid_card_faces"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Exact bounded-face count Fintype.card (GridFace n) = n^2 + (n - 1)^2 for every n : N."
+    - source: "Theorem 1.1(1)"
+      lean: "Mathoverflow168637.sqOctGrid_dimerCover_nonempty"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Nonemptiness of DimerCover n for every n : N."
+    - source: "Theorem 1.1(2)"
+      lean: "Mathoverflow168637.sqOctGrid_faceFlip_stochastic"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Row stochasticity sum_{M'} faceFlipStep n M M' = 1 for every n >= 1 and M : DimerCover n."
+    - source: "Theorem 1.1(2)"
+      lean: "Mathoverflow168637.sqOctGrid_faceFlip_reversible"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Detailed balance of faceFlipStep n with respect to uniformDimer n for every n >= 1."
+    - source: "Theorem 1.1(3)"
+      lean: "Mathoverflow168637.sqOctGrid_faceFlip_ergodic"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Total-variation convergence of faceFlipPow n t M to uniformDimer n as t -> infinity for n >= 2."
+    - source: "Theorem 1.2, Eq. (1.3)"
+      lean: "Mathoverflow168637.sqOctGrid_conductance_exponential_upper"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Existence of C > 0 and nonempty S with 2 |S| <= |DimerCover n| and Phi_n(S) <= C (99 / 100)^n for all n >= 2."
+    - source: "Theorem 1.3, Eq. (1.4)"
+      lean: "Mathoverflow168637.sqOctGrid_mixingTime_exponential_lower"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Existence of C > 0 with C (100 / 99)^n <= dimerMixingTime n epsilon for all n >= 2 and epsilon in (0, 1 / 2)."
+    - source: "Theorem 1.3"
+      lean: "Mathoverflow168637.mathoverflow_168637"
+      module: "Mathoverflow168637"
+      kind: "theorem"
+      status: "exact"
+      note: "Existence of C > 0 and alpha > 1 with C alpha^n <= dimerMixingTime n (1 / 4) for all n >= 2."
